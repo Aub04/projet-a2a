@@ -55,5 +55,7 @@ et on passe au duel enregistré sans attendre la fin si besoin (bouton **Arrête
 Les exécutions enregistrées sont dans `runs/` (une trace complète chacune) ; le Labo les liste par date, architecture
 et scénario. Celles à utiliser pour la démo sont notées ici après vérification :
 
-- pair-à-pair réel, vitrine : *(à compléter)*
-- orchestrateur réel, vitrine : *(à compléter)*
+- pair-à-pair réel, vitrine : `20261206_160707_p2p_vitrine` (11/12 puis 12/13 après les imprévus, 3 min 24)
+- orchestrateur réel, vitrine : `20261206_161032_orchestrateur_vitrine` (11/12 puis 12/13, 7 min 56)
+
+Elles sont copiées dans `demo/replays/` (versionné) : le Labo les liste même sur un PC où `runs/` est vide.

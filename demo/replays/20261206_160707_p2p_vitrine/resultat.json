@@ -1,0 +1,384 @@
+{
+ "run_id": "20261206_160707_p2p_vitrine",
+ "arch": "p2p",
+ "scenario": "vitrine",
+ "titre": "Session de soutenances de l'école (démo)",
+ "difficulte": "demo",
+ "llm": "reel",
+ "modele": "qwen3:8b",
+ "graine": 42,
+ "transport": "http",
+ "debut": "2026-12-06T16:07:07",
+ "erreur": null,
+ "ollama": {
+  "ollama": "0.21.0",
+  "modele": "qwen3:8b"
+ },
+ "optimum": {
+  "placees": 12,
+  "soutenances": 12,
+  "score_preferences": 1.0,
+  "statut": "OPTIMAL"
+ },
+ "initial": {
+  "placees": 11,
+  "soutenances": 12,
+  "taux_placement": 0.9166666666666666,
+  "violations": 0,
+  "score_preferences": 0.8928571428571429,
+  "ecart_charge": 0.2462831336986852,
+  "messages": 438,
+  "appels_llm": 107,
+  "tokens": 83279,
+  "duree_llm_s": 3988.66,
+  "replis": 0,
+  "revele_creneaux": 113,
+  "revele_preferences": 0,
+  "revele_expositions": 1693,
+  "reparations": 0,
+  "duree_s": 174.867,
+  "optimum_placees": 12,
+  "optimum_preferences": 1.0,
+  "valide": true,
+  "planning": [
+   {
+    "soutenance": "E01",
+    "jury": [
+     "garcia",
+     "ndiaye"
+    ],
+    "slot": "mer-14",
+    "salle": "turing"
+   },
+   {
+    "soutenance": "E02",
+    "jury": [
+     "lambert",
+     "moreau"
+    ],
+    "slot": "mer-09",
+    "salle": "turing"
+   },
+   {
+    "soutenance": "E03",
+    "jury": [
+     "garcia",
+     "leroy"
+    ],
+    "slot": "mar-15",
+    "salle": "turing"
+   },
+   {
+    "soutenance": "E04",
+    "jury": [
+     "lambert",
+     "martin"
+    ],
+    "slot": "lun-10",
+    "salle": "turing"
+   },
+   {
+    "soutenance": "E05",
+    "jury": [
+     "martin",
+     "moreau"
+    ],
+    "slot": "mar-10",
+    "salle": "turing"
+   },
+   {
+    "soutenance": "E06",
+    "jury": [
+     "benali",
+     "martin"
+    ],
+    "slot": "mar-09",
+    "salle": "turing"
+   },
+   {
+    "soutenance": "E07",
+    "jury": [
+     "durand",
+     "ndiaye"
+    ],
+    "slot": "mar-14",
+    "salle": "turing"
+   },
+   {
+    "soutenance": "E08",
+    "jury": [
+     "martin",
+     "moreau"
+    ],
+    "slot": "lun-09",
+    "salle": "turing"
+   },
+   {
+    "soutenance": "E10",
+    "jury": [
+     "benali",
+     "garcia"
+    ],
+    "slot": "mer-11",
+    "salle": "turing"
+   },
+   {
+    "soutenance": "E11",
+    "jury": [
+     "leroy",
+     "ndiaye"
+    ],
+    "slot": "mer-10",
+    "salle": "turing"
+   },
+   {
+    "soutenance": "E12",
+    "jury": [
+     "garcia",
+     "lambert"
+    ],
+    "slot": "lun-11",
+    "salle": "turing"
+   }
+  ],
+  "non_placees": [
+   "E09"
+  ]
+ },
+ "imprevus": [
+  {
+   "evenement": {
+    "id": "ev1",
+    "type": "prof_malade",
+    "prof": "ndiaye",
+    "jour": "mar",
+    "salle": null,
+    "soutenance": null,
+    "description": "Mme Ndiaye est malade mardi : ses jurys du mardi sont à remplacer"
+   },
+   "messages": 56,
+   "appels_llm": 13,
+   "tokens": 9816,
+   "duree_llm_s": 122.61,
+   "duree_s": 20.699,
+   "placees": 11,
+   "soutenances": 12,
+   "violations": 0,
+   "valide": true,
+   "score_preferences": 0.8928571428571429,
+   "optimum_placees": 12
+  },
+  {
+   "evenement": {
+    "id": "ev2",
+    "type": "salle_fermee",
+    "prof": null,
+    "jour": "lun",
+    "salle": "turing",
+    "soutenance": null,
+    "description": "L'amphi Turing est fermé lundi (dégât des eaux)"
+   },
+   "messages": 12,
+   "appels_llm": 0,
+   "tokens": 0,
+   "duree_llm_s": 0.0,
+   "duree_s": 0.102,
+   "placees": 11,
+   "soutenances": 12,
+   "violations": 0,
+   "valide": true,
+   "score_preferences": 0.8928571428571429,
+   "optimum_placees": 12
+  },
+  {
+   "evenement": {
+    "id": "ev3",
+    "type": "soutenance_ajoutee",
+    "prof": null,
+    "jour": null,
+    "salle": null,
+    "soutenance": {
+     "id": "E13",
+     "etudiant": "Maëlys C.",
+     "sujet": "Assistant conversationnel pour un service RH",
+     "domaine": "ia",
+     "tuteur": "garcia"
+    },
+    "description": "Soutenance ajoutée en dernière minute : Maëlys C. (IA), tutrice Mme Garcia"
+   },
+   "messages": 22,
+   "appels_llm": 5,
+   "tokens": 3665,
+   "duree_llm_s": 19.03,
+   "duree_s": 8.485,
+   "placees": 12,
+   "soutenances": 13,
+   "violations": 0,
+   "valide": true,
+   "score_preferences": 0.8928571428571429,
+   "optimum_placees": 13
+  }
+ ],
+ "final": {
+  "placees": 12,
+  "soutenances": 13,
+  "taux_placement": 0.9230769230769231,
+  "violations": 0,
+  "score_preferences": 0.8928571428571429,
+  "ecart_charge": 0.22341261030757517,
+  "messages": 528,
+  "appels_llm": 125,
+  "tokens": 96760,
+  "duree_llm_s": 4130.3,
+  "replis": 0,
+  "revele_creneaux": 113,
+  "revele_preferences": 0,
+  "revele_expositions": 1974,
+  "reparations": 0,
+  "duree_s": 204.156,
+  "optimum_placees": 13,
+  "optimum_preferences": 1.0,
+  "valide": true,
+  "planning": [
+   {
+    "soutenance": "E01",
+    "jury": [
+     "garcia",
+     "ndiaye"
+    ],
+    "slot": "mer-14",
+    "salle": "turing"
+   },
+   {
+    "soutenance": "E02",
+    "jury": [
+     "lambert",
+     "moreau"
+    ],
+    "slot": "mer-09",
+    "salle": "turing"
+   },
+   {
+    "soutenance": "E03",
+    "jury": [
+     "garcia",
+     "leroy"
+    ],
+    "slot": "mar-15",
+    "salle": "turing"
+   },
+   {
+    "soutenance": "E04",
+    "jury": [
+     "lambert",
+     "martin"
+    ],
+    "slot": "lun-10",
+    "salle": "lovelace"
+   },
+   {
+    "soutenance": "E05",
+    "jury": [
+     "martin",
+     "moreau"
+    ],
+    "slot": "lun-11",
+    "salle": "lovelace"
+   },
+   {
+    "soutenance": "E06",
+    "jury": [
+     "benali",
+     "martin"
+    ],
+    "slot": "mar-09",
+    "salle": "turing"
+   },
+   {
+    "soutenance": "E07",
+    "jury": [
+     "benali",
+     "durand"
+    ],
+    "slot": "mar-10",
+    "salle": "turing"
+   },
+   {
+    "soutenance": "E08",
+    "jury": [
+     "martin",
+     "moreau"
+    ],
+    "slot": "lun-09",
+    "salle": "lovelace"
+   },
+   {
+    "soutenance": "E10",
+    "jury": [
+     "benali",
+     "garcia"
+    ],
+    "slot": "mer-11",
+    "salle": "turing"
+   },
+   {
+    "soutenance": "E11",
+    "jury": [
+     "leroy",
+     "ndiaye"
+    ],
+    "slot": "mer-10",
+    "salle": "turing"
+   },
+   {
+    "soutenance": "E12",
+    "jury": [
+     "garcia",
+     "lambert"
+    ],
+    "slot": "lun-11",
+    "salle": "hopper"
+   },
+   {
+    "soutenance": "E13",
+    "jury": [
+     "leroy",
+     "ndiaye"
+    ],
+    "slot": "mer-16",
+    "salle": "turing"
+   }
+  ],
+  "non_placees": [
+   "E09"
+  ],
+  "detail_violations": []
+ },
+ "par_type": {
+  "creneaux_libres": 18,
+  "salles_libres": 18,
+  "appel_candidatures": 126,
+  "declin": 28,
+  "candidature": 98,
+  "reservation_salle": 31,
+  "salle_reservee": 31,
+  "attribution": 56,
+  "acceptation": 38,
+  "refus": 18,
+  "annulation": 13,
+  "ack": 33,
+  "liberation_salle": 16,
+  "desistement": 1,
+  "salle_annulee": 3
+ },
+ "compteurs": {
+  "messages": 528,
+  "messages_systeme": 22,
+  "appels_llm": 125,
+  "tokens": 96760,
+  "duree_llm_s": 4130.3,
+  "replis": 0,
+  "reflexions": 0
+ },
+ "duree_s": 204.0
+}
