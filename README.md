@@ -1,3 +1,82 @@
-# Jurys A2A
+# Jurys A2A : pair-à-pair ou orchestrateur ?
 
-Système multi-agents A2A : organisation des jurys de soutenance, pair-à-pair contre orchestrateur.
+Projet métier IR5 (ESAIP). Nous comparons deux organisations d'un même système multi-agents basé sur le protocole
+**A2A** (Agent2Agent), sur un problème concret : **organiser les jurys de soutenance d'une école d'ingénieurs**.
+
+Chaque enseignant est représenté par un agent IA (LLM local). L'agent connaît le profil privé de son enseignant :
+créneaux libres, domaines d'expertise, nombre maximal de jurys, étudiants dont il est tuteur, préférences
+(« pas le mercredi après-midi », « plutôt le matin »...). Chaque soutenance demande un jury de deux enseignants dont au
+moins un expert du sujet ; le tuteur assiste mais ne juge pas ; il faut une salle libre.
+
+- **Pair-à-pair** : pas de chef. Le tuteur de chaque étudiant lance un appel à candidatures (Contract Net), ses
+  collègues proposent des créneaux, il choisit le binôme, les jurés confirment.
+- **Orchestrateur** : un agent « responsable des soutenances » collecte les informations, construit le planning, chaque
+  agent le relit et objecte si besoin, l'orchestrateur révise.
+- **Références sans IA** : un algorithme glouton, et un solveur exact (OR-Tools) qui donne le meilleur planning possible.
+
+Les agents enseignants sont exactement les mêmes dans les deux architectures : seule la coordination change. Le code
+vérifie toutes les règles dures avant de solliciter le LLM ; le LLM choisit, argumente et négocie.
+
+## Installation
+
+Prérequis : Windows, Linux ou macOS, [uv](https://docs.astral.sh/uv/), [Ollama](https://ollama.com) et idéalement un
+GPU NVIDIA de 8 Go.
+
+```bash
+git clone https://github.com/Aub04/projet-a2a.git
+cd projet-a2a
+uv sync                      # crée .venv avec les versions épinglées
+ollama pull qwen3:8b         # environ 5 Go
+uv run pytest                # tests sans LLM (faux LLM), environ 30 s
+```
+
+## Lancer
+
+```bash
+# L'interface « Labo » (démo, direct, replay, comparaison, résultats) : http://127.0.0.1:8000
+uv run python -m jurys_a2a.ui.server --ouvrir
+
+# Une exécution en ligne de commande (faux LLM : quelques secondes ; reel : qwen3:8b sur le GPU)
+uv run python -m jurys_a2a.runner --scenario vitrine --arch p2p --llm faux --verbeux
+uv run python -m jurys_a2a.runner --scenario vitrine --arch orchestrateur --llm reel --verbeux
+
+# Campagne de mesures : d'abord le pilote (vérifications et estimation de durée), puis la campagne
+uv run python -m jurys_a2a.campagne --pilote
+uv run python -m jurys_a2a.campagne --split test --repetitions 2
+uv run python -m jurys_a2a.campagne --resume-seul      # régénère tableaux et figures
+```
+
+Architectures : `p2p`, `orchestrateur`, `glouton`, `solveur`. Scénarios : `vitrine` (démo), `dev_100` à `dev_105`
+(mise au point), `test_1000` à `test_1020` (campagne, figés).
+
+## Résultats
+
+- `runs/<id>/` : une exécution (interface ou ligne de commande) : `trace.jsonl` (chaque message A2A, chaque appel au
+  LLM avec sa question, sa réflexion et sa réponse, chaque changement du planning) et `resultat.json`.
+- `results/campagne/` : `runs.jsonl` (une ligne par exécution), `resume.md`, `resume.json`, `summary.csv`,
+  `figures/*.png`, `meta.json` (machine, GPU, version d'Ollama, modèle, commit), traces complètes dans `runs/`.
+- `bench_modele/` : mini-benchmark qui a servi à choisir le modèle.
+
+## Organisation du code
+
+```
+src/jurys_a2a/
+  domain/models.py      modèle de données (enseignants, soutenances, créneaux, salles, imprévus, planning)
+  domain/rules.py       règles dures, validateur, mesures (placement, préférences, charge), options faisables
+  domain/generator.py   générateur par solution cachée ; splits dev et test figés
+  domain/vitrine.py     scénario de la démonstration
+  domain/reference.py   glouton et solveur exact (OR-Tools CP-SAT)
+  a2a_layer.py          serveurs A2A (a2a-sdk 1.3.0), cartes d'agent, transports HTTP et mémoire
+  agents.py             agent enseignant (commun), service des salles, orchestrateur
+  prompts.py            prompts, schémas JSON, réponses par défaut du code
+  llm.py                client Ollama (mode mixte, relances, repli) et faux LLM
+  bus.py                journal d'événements (trace JSONL, diffusion en direct)
+  runner.py             une exécution complète (planification, imprévus, mesures)
+  campagne.py           campagne de mesures, résumé et figures
+  ui/                   interface web « Labo »
+docs/
+  DECISIONS.md          journal des décisions (dates, raisons, effet sur la comparaison)
+```
+
+La première version du projet (thème « répartition des tâches de notre groupe ») reste disponible avec l'étiquette
+git `v1`.

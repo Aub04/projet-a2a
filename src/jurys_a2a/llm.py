@@ -24,7 +24,7 @@ REFLEXION_PAR_DECISION = {
     "candidature": False,
     "choix_jury": False,
     "revue_planning": True,
-    "planifier": True,
+    "planifier": False,  # mesuré le 06/12 : la réflexion dépasse 5000 tokens sans conclure (voir DECISIONS)
 }
 PLAFOND_TOKENS = {"revue_planning": 2500, "planifier": 5000}  # au-delà, on relance sans réflexion
 
