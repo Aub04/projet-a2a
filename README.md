@@ -76,6 +76,9 @@ src/jurys_a2a/
   ui/                   interface web « Labo »
 docs/
   DECISIONS.md          journal des décisions (dates, raisons, effet sur la comparaison)
+  CONCEPTION.md         architecture du système et des deux protocoles
+  DEMO.md               déroulé minute par minute de la démonstration, plan B
+  QUESTIONS_JURY.md     questions probables du jury et réponses, avec où le montrer
 ```
 
 La première version du projet (thème « répartition des tâches de notre groupe ») reste disponible avec l'étiquette
