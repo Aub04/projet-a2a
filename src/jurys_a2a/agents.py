@@ -112,7 +112,7 @@ class Ctx:
             "violations": m["violations"], "score_preferences": m["score_preferences"], "ecart_charge": m["ecart_charge"],
             "messages": c["messages"], "appels_llm": c["appels_llm"], "tokens": c["tokens"],
             "duree_llm_s": c["duree_llm_s"], "replis": c["replis"],
-            "revele_creneaux": len(self.bus.revele["creneaux"]), "revele_preferences": len(self.bus.revele["preferences"]),
+            "revele_creneaux": len(self.bus.revele["creneaux"]), "revele_preferences": len(self.bus.revele["preferences"]), "revele_expositions": self.bus.expositions,
             "duree_s": self.bus.now(), "optimum_placees": self.optimum.get("placees"),
             "optimum_preferences": self.optimum.get("score_preferences"),
         }
@@ -235,8 +235,8 @@ class ProfAgent:
             if not envisages:
                 ctx.escalade(s.id, self.id, "le tuteur n'a plus aucun créneau libre avec une salle")
                 return False
-            ctx.bus.reveler(self.id, creneaux=envisages)
             collegues = [p.id for p in ctx.scn.profs if p.id != self.id]
+            ctx.bus.reveler(self.id, creneaux=envisages, destinataires=len(collegues))
             reps = await asyncio.gather(*(ctx.envoyer(self.id, c, "appel_candidatures", {
                 "soutenance": s.model_dump(), "creneaux_envisages": envisages, "tour": tour}) for c in collegues))
             offres = {r["de"]: r["contenu"] for r in reps if r["type"] == "candidature"}

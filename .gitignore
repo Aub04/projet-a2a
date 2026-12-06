@@ -9,3 +9,4 @@ runs/
 results/*/llm_cache/
 results/campagne_*/runs/
 results/*.zip
+node_modules/

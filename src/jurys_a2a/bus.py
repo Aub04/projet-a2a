@@ -40,6 +40,7 @@ class Bus:
                          "replis": 0, "reflexions": 0}
         self.par_type: dict[str, int] = {}
         self.revele: dict[str, set] = {"creneaux": set(), "preferences": set()}
+        self.expositions = 0  # nombre d'informations privées reçues par un autre agent (une par destinataire)
         self.closed = False
 
     def now(self) -> float:
@@ -67,8 +68,12 @@ class Bus:
             q.put_nowait(ev)
         return ev
 
-    def reveler(self, prof: str, creneaux: list[str] | None = None, preferences: list[str] | None = None) -> None:
-        """Note les informations privées qu'un agent a dû révéler à un autre (mesure de confidentialité)."""
+    def reveler(self, prof: str, creneaux: list[str] | None = None, preferences: list[str] | None = None,
+                destinataires: int = 1) -> None:
+        """Note les informations privées qu'un agent a dû révéler à d'autres (mesure de confidentialité).
+
+        revele : informations distinctes sorties de l'agent ; expositions : copies reçues par d'autres agents."""
+        self.expositions += (len(creneaux or []) + len(preferences or [])) * destinataires
         for c in creneaux or []:
             self.revele["creneaux"].add((prof, c))
         for p in preferences or []:

@@ -1,0 +1,244 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Labo A2A · Jurys de soutenance</title>
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Ccircle cx='32' cy='32' r='30' fill='%230e1726'/%3E%3Ccircle cx='18' cy='22' r='7' fill='%2338bdf8'/%3E%3Ccircle cx='46' cy='22' r='7' fill='%2334d399'/%3E%3Ccircle cx='32' cy='46' r='7' fill='%23a78bfa'/%3E%3C/svg%3E">
+<link rel="stylesheet" href="/static/style.css">
+</head>
+<body>
+<header class="topbar">
+  <div class="brand">
+    <div class="logo"><span></span><span></span><span></span></div>
+    <div>
+      <h1>Labo des jurys <em>A2A</em></h1>
+      <p>Des agents IA organisent une session de soutenances : pair-à-pair contre orchestrateur</p>
+    </div>
+  </div>
+  <nav class="tabs" id="tabs">
+    <button data-tab="direct" class="active">Direct</button>
+    <button data-tab="comparer">Comparer</button>
+    <button data-tab="campagne">Campagne</button>
+    <button data-tab="comprendre">Comprendre</button>
+  </nav>
+  <div class="status">
+    <span id="pill-ollama" class="pill" data-tip="État du LLM local (Ollama) et part du modèle chargée sur la carte graphique. 100 % GPU = rapide.">Ollama…</span>
+    <span id="pill-moteur" class="pill" data-tip="Moteur réel = vrais agents A2A. Simulation = faux moteur qui sert seulement à tester l'interface.">moteur…</span>
+  </div>
+</header>
+
+<main>
+<!-- ============================== DIRECT ============================== -->
+<section id="tab-direct" class="tab active">
+  <div class="launchbar">
+    <div class="field grow2">
+      <label>Scénario <i class="tip" data-tip="La session de soutenances à organiser. « démo » = la vitrine ; « dev » = mise au point ; « test » = scénarios figés de la campagne de mesures.">?</i></label>
+      <select id="sel-scenario"></select>
+    </div>
+    <div class="field">
+      <label>Architecture <i class="tip" data-tip="Pair-à-pair : les agents négocient entre eux. Orchestrateur : un agent central planifie et les autres valident. Glouton et solveur : algorithmes de référence sans IA.">?</i></label>
+      <div class="seg" id="seg-arch">
+        <button data-arch="p2p" class="on">Pair-à-pair</button>
+        <button data-arch="orchestrateur">Orchestrateur</button>
+        <button data-arch="glouton">Glouton</button>
+        <button data-arch="solveur">Solveur</button>
+      </div>
+    </div>
+    <div class="field">
+      <label>LLM <i class="tip" data-tip="Réel : chaque décision est prise par qwen3:8b sur le GPU (quelques minutes). Faux : le code répond à la place du LLM, en quelques secondes, pour tester.">?</i></label>
+      <select id="sel-llm">
+        <option value="reel">qwen3:8b (réel)</option>
+        <option value="faux">Faux LLM (rapide)</option>
+      </select>
+    </div>
+    <div class="field">
+      <label>Imprévus <i class="tip" data-tip="Manuels : après la planification, vous déclenchez les imprévus avec les boutons. Automatiques : ceux du scénario s'enchaînent seuls. Aucun : on s'arrête après la planification.">?</i></label>
+      <select id="sel-imprevus">
+        <option value="manuel">Manuels (boutons)</option>
+        <option value="auto">Automatiques</option>
+        <option value="aucun">Aucun</option>
+      </select>
+    </div>
+    <button id="btn-lancer" class="btn primary">▶ Lancer</button>
+    <div class="vsep"></div>
+    <div class="field grow1">
+      <label>Plan B : rejouer <i class="tip" data-tip="Rejoue une exécution déjà enregistrée, exactement comme en direct. À utiliser si le direct est trop lent ou plante pendant la démo.">?</i></label>
+      <select id="sel-replay"></select>
+    </div>
+    <div class="field">
+      <label>Vitesse</label>
+      <select id="sel-vitesse">
+        <option value="1">×1</option><option value="2">×2</option><option value="5" selected>×5</option>
+        <option value="10">×10</option><option value="20">×20</option>
+      </select>
+    </div>
+    <button id="btn-rejouer" class="btn">⟲ Rejouer</button>
+  </div>
+
+  <div class="runbar">
+    <span id="run-etat" class="etat idle">Prêt</span>
+    <span id="run-phase" class="phase-txt">Choisissez un scénario et une architecture, puis lancez.</span>
+    <span class="grow"></span>
+    <div id="imprevus-bar" class="imprevus-bar"></div>
+    <button id="btn-pause" class="btn small hidden">⏸ Pause</button>
+    <button id="btn-terminer" class="btn small hidden" data-tip="Termine l'exécution : plus d'imprévus, on garde le planning actuel.">✔ Terminer</button>
+    <button id="btn-arreter" class="btn small danger hidden" data-tip="Interrompt l'exécution immédiatement (cliquer deux fois).">■ Arrêter</button>
+  </div>
+
+  <div id="view-direct"></div>
+</section>
+
+<!-- ============================== COMPARER ============================== -->
+<section id="tab-comparer" class="tab">
+  <div class="launchbar">
+    <div class="field grow1"><label>Exécution A</label><select id="sel-cmp-a"></select></div>
+    <div class="field grow1"><label>Exécution B</label><select id="sel-cmp-b"></select></div>
+    <div class="field">
+      <label>Vitesse</label>
+      <select id="sel-cmp-vitesse">
+        <option value="1">×1</option><option value="2">×2</option><option value="5" selected>×5</option>
+        <option value="10">×10</option><option value="20">×20</option><option value="50">×50</option>
+      </select>
+    </div>
+    <button id="btn-cmp-lancer" class="btn primary">▶ Duel</button>
+    <button id="btn-cmp-pause" class="btn" disabled>⏸ Pause</button>
+    <button id="btn-cmp-final" class="btn" disabled>Résultat final</button>
+    <span class="hint">Choisissez par exemple un pair-à-pair et un orchestrateur sur le même scénario : les deux exécutions sont rejouées en même temps, sur la même horloge.</span>
+  </div>
+  <div class="cmp-clock"><span id="cmp-horloge">0,0 s</span><span class="hint">temps réel de l'exécution (rejoué en accéléré)</span></div>
+  <div class="cmp-grid">
+    <div class="cmp-col"><div class="cmp-title" id="cmp-title-a">Exécution A</div><div id="view-a"></div></div>
+    <div class="cmp-col"><div class="cmp-title" id="cmp-title-b">Exécution B</div><div id="view-b"></div></div>
+  </div>
+  <div id="cmp-table" class="panel hidden"></div>
+</section>
+
+<!-- ============================== CAMPAGNE ============================== -->
+<section id="tab-campagne" class="tab">
+  <div class="panel">
+    <div class="panel-h"><h2>Campagne de mesures</h2><button id="btn-camp-maj" class="btn small">↻ Actualiser</button></div>
+    <p class="explain">La campagne lance automatiquement les deux architectures (et les deux références sans IA) sur les scénarios de test figés, plusieurs fois, pour obtenir des chiffres fiables. Elle tourne la nuit ; cette page montre son avancement et ses résultats.</p>
+    <div id="camp-contenu"></div>
+  </div>
+</section>
+
+<!-- ============================== COMPRENDRE ============================== -->
+<section id="tab-comprendre" class="tab">
+  <div class="learn">
+    <div class="panel learn-card wide">
+      <h2>Le problème : organiser une session de soutenances</h2>
+      <p>Une école d'ingénieurs (fictive) doit faire passer ses soutenances de fin d'études sur trois jours, dans trois salles, avec des créneaux d'une heure. Chaque soutenance a besoin d'un <b>jury de deux enseignants</b>. Chaque enseignant est représenté par <b>son agent IA</b>, qui connaît son profil et défend ses intérêts.</p>
+      <div class="two">
+        <div class="rule hard">
+          <h3>Règles dures <small>vérifiées par le code, jamais violées</small></h3>
+          <ul>
+            <li>deux enseignants distincts, dont <b>au moins un expert</b> du domaine (niveau 4 ou 5 sur 5) ;</li>
+            <li>le <b>tuteur</b> de l'étudiant assiste mais ne peut pas être juré ;</li>
+            <li>jurés et tuteur <b>disponibles</b> et pas ailleurs au même moment ;</li>
+            <li>une <b>salle ouverte et libre</b> ;</li>
+            <li>personne ne dépasse son <b>maximum de jurys</b>.</li>
+          </ul>
+        </div>
+        <div class="rule soft">
+          <h3>Préférences <small>souples, mesurées</small></h3>
+          <ul>
+            <li>« je préfère les créneaux du matin » ;</li>
+            <li>« j'évite le mercredi après-midi » ;</li>
+            <li>« pas plus de 2 jurys par jour » ;</li>
+            <li>« je préfère enchaîner mes jurys sur une journée » ;</li>
+            <li>« j'aime les sujets d'IA ».</li>
+          </ul>
+        </div>
+      </div>
+    </div>
+
+    <div class="panel learn-card">
+      <h2>A2A en cinq lignes</h2>
+      <ol class="clean">
+        <li><b>A2A</b> (Agent2Agent) est un protocole ouvert pour faire dialoguer des agents IA, porté par la Linux Foundation.</li>
+        <li>Chaque agent est un <b>petit serveur web</b> indépendant (ici un port par agent).</li>
+        <li>Il publie sa <b>carte d'agent</b> (<code>/.well-known/agent-card.json</code>) : qui il est, ce qu'il sait faire.</li>
+        <li>Les agents s'envoient des <b>messages</b> (JSON-RPC sur HTTP) qui contiennent des données JSON.</li>
+        <li>A2A ne dit pas <b>comment s'organiser</b> : c'est exactement ce que nous comparons.</li>
+      </ol>
+    </div>
+
+    <div class="panel learn-card">
+      <h2>Le code vérifie, le LLM décide</h2>
+      <p>Un petit modèle (qwen3:8b, en local sur le GPU) se trompe facilement en comptant. Avant chaque décision, le code calcule les <b>options faisables</b> pour l'agent (ses créneaux libres, ses jurys restants…). Le LLM <b>choisit, argumente et négocie</b> parmi ces options : il ne peut pas proposer l'impossible.</p>
+      <p>La réflexion du modèle (« thinking ») n'est activée que pour les décisions complexes : relire un planning complet et construire un planning. Les décisions simples restent rapides.</p>
+      <div class="flow mini">
+        <div class="step code">Code : options faisables</div><div class="arrow">→</div>
+        <div class="step llm">LLM : choix + motif</div><div class="arrow">→</div>
+        <div class="step code">Code : vérification</div>
+      </div>
+    </div>
+
+    <div class="panel learn-card wide">
+      <h2>Pair-à-pair : le Contract Net <small>personne ne commande</small></h2>
+      <div class="flow">
+        <div class="step c-appel"><b>1. Appel</b>Le tuteur de l'étudiant demande à ses collègues : « qui peut juger cette soutenance ? »</div><div class="arrow">→</div>
+        <div class="step c-appel"><b>2. Candidatures</b>Chaque agent regarde ses créneaux possibles et se propose (ou décline), en classant ses préférences.</div><div class="arrow">→</div>
+        <div class="step c-salles"><b>3. Salle</b>Le tuteur réserve une salle auprès du service des salles.</div><div class="arrow">→</div>
+        <div class="step c-accord"><b>4. Attribution</b>Il choisit le binôme et l'attribue ; chaque juré confirme…</div><div class="arrow">→</div>
+        <div class="step c-refus"><b>5. Conflits</b>… ou refuse s'il a été pris entre-temps par un autre tuteur : on relance.</div>
+      </div>
+      <p class="explain">Tous les tuteurs négocient <b>en même temps</b> : les conflits sont réels. Chaque agent ne révèle que les créneaux qu'il propose.</p>
+    </div>
+
+    <div class="panel learn-card wide">
+      <h2>Orchestrateur <small>un agent central coordonne</small></h2>
+      <div class="flow">
+        <div class="step c-appel"><b>1. Collecte</b>L'orchestrateur demande à chaque agent ses disponibilités, expertises et préférences.</div><div class="arrow">→</div>
+        <div class="step c-prop"><b>2. Planning</b>Il construit tout le planning ; le code lui signale les conflits et il corrige.</div><div class="arrow">→</div>
+        <div class="step c-prop"><b>3. Relecture</b>Chaque agent relit sa partie : il accepte ou objecte avec un motif.</div><div class="arrow">→</div>
+        <div class="step c-prop"><b>4. Révision</b>L'orchestrateur tient compte des objections, dans la limite de quelques tours.</div><div class="arrow">→</div>
+        <div class="step c-accord"><b>5. Final</b>Il envoie le planning définitif à tout le monde.</div>
+      </div>
+      <p class="explain">Plus simple à suivre et souvent plus économe en messages, mais tout repose sur un seul agent, qui doit tout savoir.</p>
+    </div>
+
+    <div class="panel learn-card">
+      <h2>Les références sans IA</h2>
+      <p><b>Glouton</b> : prend les soutenances une par une et donne à chacune la première option possible. Simple et rapide, mais myope : c'est un plancher.</p>
+      <p><b>Solveur exact</b> (OR-Tools) : programmation par contraintes ; il calcule le <b>meilleur planning possible</b> (le plus de soutenances placées, puis le plus de préférences respectées). C'est le plafond : on mesure à quel point les agents s'en approchent.</p>
+    </div>
+
+    <div class="panel learn-card">
+      <h2>Les imprévus</h2>
+      <p>Une fois le planning fait, on injecte des imprévus au même moment pour les deux architectures : <b>un enseignant malade</b> (ses jurys de la journée sont à remplacer), <b>une salle fermée</b>, <b>une soutenance ajoutée</b>. On mesure si le planning est réparé, et en combien d'échanges.</p>
+    </div>
+
+    <div class="panel learn-card wide">
+      <h2>Glossaire des mesures</h2>
+      <div class="glossaire" id="glossaire"></div>
+    </div>
+
+    <div class="panel learn-card wide">
+      <h2>Les couleurs des messages</h2>
+      <div class="legend big" id="legende-comprendre"></div>
+    </div>
+  </div>
+</section>
+</main>
+
+<!-- panneau latéral d'un agent -->
+<aside id="drawer" class="drawer" aria-hidden="true">
+  <div class="drawer-h"><div id="drawer-titre"></div><button id="drawer-fermer" class="btn small">✕</button></div>
+  <div id="drawer-corps" class="drawer-corps"></div>
+</aside>
+
+<!-- fenêtre de détail -->
+<div id="modal" class="modal hidden">
+  <div class="modal-box">
+    <div class="modal-h"><h3 id="modal-titre"></h3><button id="modal-fermer" class="btn small">✕</button></div>
+    <div id="modal-corps" class="modal-corps"></div>
+  </div>
+</div>
+
+<div id="toasts"></div>
+<div id="tooltip" class="tooltip hidden"></div>
+<script src="/static/app.js"></script>
+</body>
+</html>

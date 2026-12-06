@@ -85,7 +85,7 @@ def _resume_run(r: dict) -> dict:
         "optimum_placees": r.get("optimum", {}).get("placees"), "optimum_preferences": r.get("optimum", {}).get("score_preferences"),
         "initial": {k: i.get(k) for k in ("placees", "soutenances", "taux_placement", "violations", "score_preferences",
                                            "ecart_charge", "messages", "appels_llm", "tokens", "duree_llm_s", "duree_s",
-                                           "replis", "revele_creneaux", "revele_preferences")},
+                                           "replis", "revele_creneaux", "revele_preferences", "revele_expositions")},
         "planning_initial": {a["soutenance"]: [a["jury"], a["slot"]] for a in i.get("planning", [])},
         "imprevus": [{k: e.get(k) for k in ("placees", "soutenances", "violations", "valide", "messages", "appels_llm",
                                              "duree_s", "optimum_placees", "score_preferences")} | {"type": e["evenement"]["type"]}
@@ -220,6 +220,7 @@ def _agreger(lignes: list[dict]) -> dict:
         "replis_pct": _moy([100 * i["replis"] / i["appels_llm"] for i in ini if i.get("appels_llm")]),
         "revele_creneaux": _moy([i["revele_creneaux"] for i in ini]),
         "revele_preferences": _moy([i["revele_preferences"] for i in ini]),
+        "revele_expositions": _moy([i.get("revele_expositions") for i in ini]),
         "imprevu_valide_pct": _moy([100 * bool(e["valide"]) for e in imp]),
         "imprevu_ratio_optimum": _moy([e["placees"] / e["optimum_placees"] for e in imp if e.get("optimum_placees")]),
         "imprevu_messages": _moy([e["messages"] for e in imp]),
@@ -304,6 +305,7 @@ def _markdown(res: dict) -> str:
             ("Messages A2A", "messages", False), ("Appels au LLM", "appels_llm", False), ("Tokens", "tokens", False),
             ("Durée (s)", "duree_s", False), ("Replis du LLM (%)", "replis_pct", False),
             ("Créneaux privés révélés", "revele_creneaux", False), ("Préférences révélées", "revele_preferences", False),
+            ("Copies d'infos privées reçues par d'autres agents", "revele_expositions", False),
             ("Imprévus : planning valide (%)", "imprevu_valide_pct", False),
             ("Imprévus : part de l'optimum", "imprevu_ratio_optimum", True),
             ("Imprévus : messages pour s'en remettre", "imprevu_messages", False)]
@@ -364,7 +366,8 @@ def _figures(res: dict, dossier: Path) -> None:
         barres("messages", "Messages A2A échangés (planification initiale)", "messages.png", archs_=agents)
         barres("appels_llm", "Appels au LLM (planification initiale)", "appels_llm.png", archs_=agents)
         barres("duree_s", "Durée de la planification initiale (s)", "duree.png", archs_=agents)
-        barres("revele_creneaux", "Créneaux privés révélés aux autres agents", "confidentialite.png", archs_=agents)
+        barres("revele_creneaux", "Créneaux privés révélés (informations distinctes)", "confidentialite.png", archs_=agents)
+        barres("revele_expositions", "Copies d'informations privées reçues par d'autres agents", "expositions.png", archs_=agents)
         types = sorted({t for a in agents for t in res["imprevus_par_type"].get(a, {})})
         if types:
             fig, ax = plt.subplots(figsize=(8, 4.2), dpi=130)
