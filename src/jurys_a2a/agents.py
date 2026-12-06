@@ -254,16 +254,13 @@ class ProfAgent:
                                              defaut, valider)
                 choix = int(r["option"][1:]) - 1
             ordre = [options[choix]] + [o for i, o in enumerate(options) if i != choix]
-            satures: set[str] = set()  # collègues qui viennent de répondre « maximum de jurys atteint »
             for o in ordre:
-                if satures & set(o["jury"]):
-                    continue
-                if await self._conclure(s, o, raison, satures):
+                if await self._conclure(s, o, raison):
                     return True
         ctx.escalade(s.id, self.id, f"aucun jury complet après {MAX_TOURS} tours")
         return False
 
-    async def _conclure(self, s: Soutenance, o: dict, raison: str, satures: set[str] | None = None) -> bool:
+    async def _conclure(self, s: Soutenance, o: dict, raison: str) -> bool:
         ctx = self.ctx
         async with self.verrou:
             if not self.libre(o["slot"]):
@@ -284,8 +281,6 @@ class ProfAgent:
             for x, j in zip(reps, o["jury"]):
                 if x["type"] == "acceptation":
                     await ctx.envoyer(self.id, j, "annulation", {"soutenance": s.id})
-                elif satures is not None and "maximum" in str(x["contenu"].get("motif", "")):
-                    satures.add(j)
             await ctx.envoyer(self.id, "salles", "liberation_salle", {"soutenance": s.id})
             return False
         finally:
