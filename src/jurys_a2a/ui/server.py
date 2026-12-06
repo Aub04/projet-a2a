@@ -36,6 +36,7 @@ PORT_AGENTS_UI = 9200  # agents A2A lancés par l'interface (ligne de commande :
 
 ROOT = Path(__file__).resolve().parents[3]
 STATIC = Path(__file__).parent / "static"
+REPLAYS_DIR = ROOT / "demo" / "replays"  # exécutions réelles gardées dans le dépôt pour la démo (plan B)
 OLLAMA = os.environ.get("OLLAMA_HOST_UI", "http://localhost:11434")
 ARCHS = ("p2p", "orchestrateur", "glouton", "solveur")
 
@@ -80,6 +81,23 @@ class Etat:
         d = self._runs_dir or Path(getattr(self.moteur.get(), "RUNS_DIR", ROOT / "runs"))
         d.mkdir(parents=True, exist_ok=True)
         return d
+
+    def dossier_run(self, run_id: str) -> Path:
+        """Dossier d'une exécution : runs/ (local) puis demo/replays/ (exécutions de secours versionnées)."""
+        for base in (self.runs_dir, REPLAYS_DIR):
+            if (base / run_id / "trace.jsonl").exists():
+                return base / run_id
+        return self.runs_dir / run_id
+
+    def dossiers_runs(self) -> list[Path]:
+        vus, out = set(), []
+        for base in (self.runs_dir, REPLAYS_DIR):
+            if base.is_dir():
+                for d in base.iterdir():
+                    if d.is_dir() and d.name not in vus:
+                        vus.add(d.name)
+                        out.append(d)
+        return sorted(out, key=lambda d: d.name, reverse=True)
 
     def en_cours(self) -> bool:
         return bool(self.courant and not self.courant["tache"].done())
@@ -255,9 +273,7 @@ def create_app(moteur: Any | None = None, runs_dir: Path | None = None, results_
     async def runs(request: Request) -> Response:
         out = []
         cur_id = etat.courant["run_id"] if etat.en_cours() else None
-        for d in sorted(etat.runs_dir.iterdir(), reverse=True):
-            if not d.is_dir():
-                continue
+        for d in etat.dossiers_runs():
             r = _resume_run(d)
             if r is None:
                 continue
@@ -270,7 +286,7 @@ def create_app(moteur: Any | None = None, runs_dir: Path | None = None, results_
         run = etat.run(run_id)
         if run is not None:
             return list(run["bus"].events)
-        path = etat.runs_dir / run_id / "trace.jsonl"
+        path = etat.dossier_run(run_id) / "trace.jsonl"
         if not path.exists():
             return None
         return _lire_trace(path)
@@ -288,7 +304,7 @@ def create_app(moteur: Any | None = None, runs_dir: Path | None = None, results_
         except ValueError:
             depuis = 0
         run = etat.run(rid)
-        if run is None and not (etat.runs_dir / rid / "trace.jsonl").exists():
+        if run is None and not (etat.dossier_run(rid) / "trace.jsonl").exists():
             return _erreur("exécution inconnue", 404)
 
         def sse(ev: dict) -> str:
@@ -317,7 +333,7 @@ def create_app(moteur: Any | None = None, runs_dir: Path | None = None, results_
                 finally:
                     bus.unsubscribe(q)
             else:
-                evs = list(run["bus"].events) if run is not None else _lire_trace(etat.runs_dir / rid / "trace.jsonl")
+                evs = list(run["bus"].events) if run is not None else _lire_trace(etat.dossier_run(rid) / "trace.jsonl")
                 for ev in evs[depuis:]:
                     yield sse(ev)
             yield sse({"kind": "fin_flux"})
