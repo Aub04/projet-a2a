@@ -138,8 +138,13 @@ class OllamaLLM(LLM):
         r.raise_for_status()
         d = r.json()
         msg = d.get("message", {})
-        return {"contenu": msg.get("content", ""), "reflexion": msg.get("thinking") or "",
-                "tokens_entree": d.get("prompt_eval_count", 0), "tokens_sortie": d.get("eval_count", 0)}
+        contenu, pensee = msg.get("content", ""), msg.get("thinking") or ""
+        # Avec un format JSON imposé, Ollama 0.21 ne compte dans eval_count que la réponse, pas la réflexion (vérifié
+        # le 06/12 : 6 tokens annoncés pour 992 caractères de réflexion). On ajoute une estimation (4 caractères par
+        # token). Quand la réflexion atteint le plafond sans réponse, eval_count la compte déjà.
+        estimes = round(len(pensee) / 4) if contenu.strip() else 0
+        return {"contenu": contenu, "reflexion": pensee, "tokens_entree": d.get("prompt_eval_count", 0),
+                "tokens_sortie": d.get("eval_count", 0) + estimes}
 
     async def verifier(self) -> dict:
         """Vérifie qu'Ollama répond et que le modèle est installé (appelé avant une exécution réelle)."""

@@ -134,3 +134,21 @@ Changements (orchestrateur seulement, car ils reposent sur sa vue globale) :
   soutenances placées grâce à une réparation est compté à part (`reparations`) pour que son effet soit visible.
 
 Effet avec le faux LLM : vitrine 12/12 (au lieu de 11/12), dev_102 17/18, dev_105 17/18.
+
+## 6 décembre 2026 : comptage des tokens de réflexion
+
+Vérifié sur Ollama 0.21 : quand un format JSON est imposé, `eval_count` ne compte que les tokens de la réponse, pas
+ceux de la réflexion (6 tokens annoncés pour 992 caractères de réflexion). Les tokens de sortie ajoutent donc une
+estimation de la réflexion (4 caractères par token). La durée des appels, mesurée directement, reste l'indicateur de
+coût le plus fiable.
+
+## 6 décembre 2026 : premiers essais complets avec le vrai modèle (vitrine, transport HTTP)
+
+| | Pair-à-pair | Orchestrateur |
+| --- | --- | --- |
+| planification initiale | 11/12, 438 messages, 107 appels | 11/12, 68 messages, 21 appels |
+| durée totale (avec les 3 imprévus) | 3 min 24 | 7 min 56 |
+| violations, replis | 0, 0 | 0, 0 |
+
+En pair-à-pair, E09 (IA) n'est pas placée : Mme Martin, seule experte IA disponible en dehors de la tutrice, a
+rempli ses 4 jurys ailleurs, et aucun agent n'a la vue d'ensemble pour le prévoir.
