@@ -1,0 +1,449 @@
+{
+ "id": "test_1014",
+ "titre": "Session générée 1014 (tres_serre)",
+ "description": "",
+ "difficulte": "tres_serre",
+ "seed": 1014,
+ "jours": [
+  "lun",
+  "mar",
+  "mer"
+ ],
+ "heures": [
+  9,
+  10,
+  11,
+  14,
+  15,
+  16
+ ],
+ "salles": [
+  {
+   "id": "turing",
+   "nom": "Amphi Turing"
+  },
+  {
+   "id": "lovelace",
+   "nom": "Salle Lovelace"
+  },
+  {
+   "id": "hopper",
+   "nom": "Salle Hopper"
+  }
+ ],
+ "profs": [
+  {
+   "id": "p1",
+   "nom": "Mme Chloé Petit",
+   "expertises": {
+    "ia": 5,
+    "data": 1,
+    "cyber": 3,
+    "embarque": 2,
+    "systemes": 4
+   },
+   "max_jurys": 4,
+   "indisponibilites": [
+    "lun-10",
+    "lun-11",
+    "lun-14",
+    "lun-16",
+    "mar-10",
+    "mar-11",
+    "mar-14",
+    "mer-09"
+   ],
+   "preferences": {
+    "matin": true,
+    "eviter": [
+     "mar-pm"
+    ],
+    "max_par_jour": null,
+    "enchainer": false,
+    "domaines_aimes": []
+   },
+   "bio": ""
+  },
+  {
+   "id": "p2",
+   "nom": "Mme Claire Martin",
+   "expertises": {
+    "ia": 3,
+    "data": 5,
+    "cyber": 1,
+    "reseaux": 2,
+    "web": 2,
+    "logiciel": 4
+   },
+   "max_jurys": 6,
+   "indisponibilites": [
+    "lun-10",
+    "lun-11",
+    "lun-15",
+    "mar-09",
+    "mar-10",
+    "mar-11",
+    "mer-14",
+    "mer-15"
+   ],
+   "preferences": {
+    "matin": false,
+    "eviter": [
+     "mar-pm"
+    ],
+    "max_par_jour": null,
+    "enchainer": false,
+    "domaines_aimes": []
+   },
+   "bio": ""
+  },
+  {
+   "id": "p3",
+   "nom": "M. Thomas Leroy",
+   "expertises": {
+    "ia": 1,
+    "data": 1,
+    "cyber": 1,
+    "reseaux": 1,
+    "web": 4,
+    "embarque": 5
+   },
+   "max_jurys": 3,
+   "indisponibilites": [
+    "lun-09",
+    "lun-10",
+    "lun-14",
+    "mar-11",
+    "mar-15",
+    "mer-14",
+    "mer-15",
+    "mer-16"
+   ],
+   "preferences": {
+    "matin": true,
+    "eviter": [],
+    "max_par_jour": null,
+    "enchainer": false,
+    "domaines_aimes": []
+   },
+   "bio": ""
+  },
+  {
+   "id": "p4",
+   "nom": "Mme Awa Ndiaye",
+   "expertises": {
+    "ia": 2,
+    "data": 2,
+    "reseaux": 4,
+    "embarque": 1,
+    "systemes": 5
+   },
+   "max_jurys": 4,
+   "indisponibilites": [
+    "lun-11",
+    "lun-16",
+    "mar-11",
+    "mar-14",
+    "mar-16",
+    "mer-11",
+    "mer-16"
+   ],
+   "preferences": {
+    "matin": true,
+    "eviter": [],
+    "max_par_jour": null,
+    "enchainer": false,
+    "domaines_aimes": []
+   },
+   "bio": ""
+  },
+  {
+   "id": "p5",
+   "nom": "Mme Lucie Fontaine",
+   "expertises": {
+    "cyber": 4,
+    "reseaux": 1,
+    "embarque": 1,
+    "logiciel": 5,
+    "systemes": 3
+   },
+   "max_jurys": 5,
+   "indisponibilites": [
+    "lun-14",
+    "lun-15",
+    "mar-10",
+    "mar-16",
+    "mer-10",
+    "mer-15"
+   ],
+   "preferences": {
+    "matin": false,
+    "eviter": [],
+    "max_par_jour": null,
+    "enchainer": false,
+    "domaines_aimes": []
+   },
+   "bio": ""
+  },
+  {
+   "id": "p6",
+   "nom": "M. Malik Haddad",
+   "expertises": {
+    "ia": 4,
+    "data": 2,
+    "reseaux": 1,
+    "web": 5,
+    "embarque": 3,
+    "logiciel": 2
+   },
+   "max_jurys": 6,
+   "indisponibilites": [
+    "lun-09",
+    "lun-14",
+    "mar-10",
+    "mar-14",
+    "mer-10",
+    "mer-16"
+   ],
+   "preferences": {
+    "matin": true,
+    "eviter": [],
+    "max_par_jour": null,
+    "enchainer": true,
+    "domaines_aimes": [
+     "web"
+    ]
+   },
+   "bio": ""
+  },
+  {
+   "id": "p7",
+   "nom": "Mme Inès Garcia",
+   "expertises": {
+    "data": 4,
+    "reseaux": 5,
+    "embarque": 3,
+    "logiciel": 1
+   },
+   "max_jurys": 4,
+   "indisponibilites": [
+    "lun-09",
+    "lun-11",
+    "lun-14",
+    "lun-15",
+    "mar-10",
+    "mar-11",
+    "mer-09",
+    "mer-11"
+   ],
+   "preferences": {
+    "matin": false,
+    "eviter": [],
+    "max_par_jour": null,
+    "enchainer": true,
+    "domaines_aimes": []
+   },
+   "bio": ""
+  },
+  {
+   "id": "p8",
+   "nom": "M. Paul Girard",
+   "expertises": {
+    "ia": 2,
+    "cyber": 5,
+    "reseaux": 2,
+    "web": 1,
+    "embarque": 4,
+    "logiciel": 3,
+    "systemes": 2
+   },
+   "max_jurys": 4,
+   "indisponibilites": [
+    "lun-11",
+    "lun-14",
+    "lun-15",
+    "mar-10",
+    "mar-11",
+    "mar-15",
+    "mer-09",
+    "mer-14",
+    "mer-15",
+    "mer-16"
+   ],
+   "preferences": {
+    "matin": false,
+    "eviter": [],
+    "max_par_jour": null,
+    "enchainer": false,
+    "domaines_aimes": [
+     "cyber"
+    ]
+   },
+   "bio": ""
+  }
+ ],
+ "soutenances": [
+  {
+   "id": "E01",
+   "etudiant": "Louise N.",
+   "sujet": "Qualité des données d'un CRM",
+   "domaine": "data",
+   "tuteur": "p7"
+  },
+  {
+   "id": "E02",
+   "etudiant": "Hugo S.",
+   "sujet": "Entrepôt de données pour une enseigne de distribution",
+   "domaine": "data",
+   "tuteur": "p2"
+  },
+  {
+   "id": "E03",
+   "etudiant": "Rayan N.",
+   "sujet": "Entrepôt de données pour une enseigne de distribution",
+   "domaine": "data",
+   "tuteur": "p7"
+  },
+  {
+   "id": "E04",
+   "etudiant": "Noah W.",
+   "sujet": "Architecture microservices d'une banque",
+   "domaine": "logiciel",
+   "tuteur": "p5"
+  },
+  {
+   "id": "E05",
+   "etudiant": "Léa M.",
+   "sujet": "Industrialisation des tests d'un ERP",
+   "domaine": "logiciel",
+   "tuteur": "p5"
+  },
+  {
+   "id": "E06",
+   "etudiant": "Sarah R.",
+   "sujet": "Qualité des données d'un CRM",
+   "domaine": "data",
+   "tuteur": "p8"
+  },
+  {
+   "id": "E07",
+   "etudiant": "Maëlys E.",
+   "sujet": "Migration d'un datacenter vers le cloud",
+   "domaine": "systemes",
+   "tuteur": "p4"
+  },
+  {
+   "id": "E08",
+   "etudiant": "Yanis A.",
+   "sujet": "Accessibilité d'un site public",
+   "domaine": "web",
+   "tuteur": "p3"
+  },
+  {
+   "id": "E09",
+   "etudiant": "Sacha Z.",
+   "sujet": "Qualité des données d'un CRM",
+   "domaine": "data",
+   "tuteur": "p7"
+  },
+  {
+   "id": "E10",
+   "etudiant": "Lina T.",
+   "sujet": "Plateforme Kubernetes pour une PME",
+   "domaine": "systemes",
+   "tuteur": "p1"
+  },
+  {
+   "id": "E11",
+   "etudiant": "Zoé N.",
+   "sujet": "Application web de réservation de salles",
+   "domaine": "web",
+   "tuteur": "p3"
+  },
+  {
+   "id": "E12",
+   "etudiant": "Manon J.",
+   "sujet": "Refonte d'un site e-commerce",
+   "domaine": "web",
+   "tuteur": "p3"
+  },
+  {
+   "id": "E13",
+   "etudiant": "Camille V.",
+   "sujet": "Pentest d'une application mobile",
+   "domaine": "cyber",
+   "tuteur": "p4"
+  },
+  {
+   "id": "E14",
+   "etudiant": "Mehdi N.",
+   "sujet": "Accessibilité d'un site public",
+   "domaine": "web",
+   "tuteur": "p6"
+  },
+  {
+   "id": "E15",
+   "etudiant": "Tom N.",
+   "sujet": "Plan de reprise d'activité",
+   "domaine": "systemes",
+   "tuteur": "p4"
+  },
+  {
+   "id": "E16",
+   "etudiant": "Inès P.",
+   "sujet": "Chaîne d'intégration continue pour une équipe mobile",
+   "domaine": "logiciel",
+   "tuteur": "p6"
+  },
+  {
+   "id": "E17",
+   "etudiant": "Emma U.",
+   "sujet": "Détection de fraude bancaire par apprentissage automatique",
+   "domaine": "ia",
+   "tuteur": "p1"
+  },
+  {
+   "id": "E18",
+   "etudiant": "Enzo O.",
+   "sujet": "Qualité des données d'un CRM",
+   "domaine": "data",
+   "tuteur": "p7"
+  }
+ ],
+ "evenements": [
+  {
+   "id": "ev1",
+   "type": "prof_malade",
+   "prof": "p4",
+   "jour": "mer",
+   "salle": null,
+   "soutenance": null,
+   "description": "Mme Awa Ndiaye est malade mer : ses jurys de la journée sont à remplacer"
+  },
+  {
+   "id": "ev2",
+   "type": "salle_fermee",
+   "prof": null,
+   "jour": "lun",
+   "salle": "lovelace",
+   "soutenance": null,
+   "description": "La salle Salle Lovelace est fermée lun (dégât des eaux)"
+  },
+  {
+   "id": "ev3",
+   "type": "soutenance_ajoutee",
+   "prof": null,
+   "jour": null,
+   "salle": null,
+   "soutenance": {
+    "id": "E19",
+    "etudiant": "Nathan J.",
+    "sujet": "Plateforme Kubernetes pour une PME",
+    "domaine": "systemes",
+    "tuteur": "p1"
+   },
+   "description": "Soutenance ajoutée en dernière minute : Nathan J. (systèmes et cloud)"
+  }
+ ],
+ "fermetures": []
+}

@@ -1,0 +1,459 @@
+{
+ "id": "dev_105",
+ "titre": "Session générée 105 (tres_serre)",
+ "description": "",
+ "difficulte": "tres_serre",
+ "seed": 105,
+ "jours": [
+  "lun",
+  "mar",
+  "mer"
+ ],
+ "heures": [
+  9,
+  10,
+  11,
+  14,
+  15,
+  16
+ ],
+ "salles": [
+  {
+   "id": "turing",
+   "nom": "Amphi Turing"
+  },
+  {
+   "id": "lovelace",
+   "nom": "Salle Lovelace"
+  },
+  {
+   "id": "hopper",
+   "nom": "Salle Hopper"
+  }
+ ],
+ "profs": [
+  {
+   "id": "p1",
+   "nom": "M. Malik Haddad",
+   "expertises": {
+    "ia": 1,
+    "data": 1,
+    "reseaux": 5,
+    "web": 2,
+    "embarque": 1,
+    "logiciel": 1,
+    "systemes": 4
+   },
+   "max_jurys": 4,
+   "indisponibilites": [
+    "lun-09",
+    "lun-11",
+    "lun-15",
+    "lun-16",
+    "mar-14",
+    "mer-09",
+    "mer-10",
+    "mer-14"
+   ],
+   "preferences": {
+    "matin": true,
+    "eviter": [],
+    "max_par_jour": null,
+    "enchainer": true,
+    "domaines_aimes": []
+   },
+   "bio": ""
+  },
+  {
+   "id": "p2",
+   "nom": "M. Julien Moreau",
+   "expertises": {
+    "data": 3,
+    "cyber": 1,
+    "reseaux": 2,
+    "web": 5,
+    "logiciel": 4,
+    "systemes": 2
+   },
+   "max_jurys": 4,
+   "indisponibilites": [
+    "lun-09",
+    "lun-10",
+    "lun-14",
+    "mer-14",
+    "mer-15",
+    "mer-16"
+   ],
+   "preferences": {
+    "matin": true,
+    "eviter": [
+     "mer-pm"
+    ],
+    "max_par_jour": 2,
+    "enchainer": false,
+    "domaines_aimes": []
+   },
+   "bio": ""
+  },
+  {
+   "id": "p3",
+   "nom": "M. Paul Girard",
+   "expertises": {
+    "ia": 5,
+    "data": 4,
+    "cyber": 1,
+    "reseaux": 2,
+    "web": 2,
+    "embarque": 2,
+    "logiciel": 3,
+    "systemes": 2
+   },
+   "max_jurys": 5,
+   "indisponibilites": [
+    "lun-10",
+    "lun-14",
+    "lun-15",
+    "mar-09",
+    "mar-11",
+    "mer-09",
+    "mer-10",
+    "mer-15",
+    "mer-16"
+   ],
+   "preferences": {
+    "matin": true,
+    "eviter": [
+     "mar-pm"
+    ],
+    "max_par_jour": null,
+    "enchainer": true,
+    "domaines_aimes": []
+   },
+   "bio": ""
+  },
+  {
+   "id": "p4",
+   "nom": "M. Karim Benali",
+   "expertises": {
+    "ia": 2,
+    "data": 1,
+    "cyber": 4,
+    "web": 3,
+    "embarque": 1,
+    "logiciel": 1,
+    "systemes": 5
+   },
+   "max_jurys": 4,
+   "indisponibilites": [
+    "lun-10",
+    "lun-14",
+    "lun-16",
+    "mar-16",
+    "mer-11",
+    "mer-14"
+   ],
+   "preferences": {
+    "matin": true,
+    "eviter": [],
+    "max_par_jour": 2,
+    "enchainer": false,
+    "domaines_aimes": [
+     "systemes"
+    ]
+   },
+   "bio": ""
+  },
+  {
+   "id": "p5",
+   "nom": "Mme Claire Martin",
+   "expertises": {
+    "ia": 3,
+    "reseaux": 2,
+    "web": 1,
+    "embarque": 4,
+    "logiciel": 5,
+    "systemes": 2
+   },
+   "max_jurys": 5,
+   "indisponibilites": [
+    "lun-09",
+    "lun-10",
+    "lun-15",
+    "mar-09",
+    "mar-10",
+    "mar-11",
+    "mar-15",
+    "mar-16",
+    "mer-09",
+    "mer-10"
+   ],
+   "preferences": {
+    "matin": true,
+    "eviter": [],
+    "max_par_jour": 2,
+    "enchainer": false,
+    "domaines_aimes": []
+   },
+   "bio": ""
+  },
+  {
+   "id": "p6",
+   "nom": "Mme Sophie Durand",
+   "expertises": {
+    "ia": 2,
+    "data": 5,
+    "reseaux": 4,
+    "web": 2,
+    "logiciel": 1,
+    "systemes": 3
+   },
+   "max_jurys": 5,
+   "indisponibilites": [
+    "lun-09",
+    "lun-10",
+    "lun-14",
+    "lun-16",
+    "mar-11",
+    "mar-16",
+    "mer-15"
+   ],
+   "preferences": {
+    "matin": false,
+    "eviter": [],
+    "max_par_jour": null,
+    "enchainer": false,
+    "domaines_aimes": [
+     "data"
+    ]
+   },
+   "bio": ""
+  },
+  {
+   "id": "p7",
+   "nom": "Mme Awa Ndiaye",
+   "expertises": {
+    "ia": 2,
+    "data": 2,
+    "cyber": 5,
+    "web": 4,
+    "logiciel": 1,
+    "systemes": 2
+   },
+   "max_jurys": 5,
+   "indisponibilites": [
+    "lun-09",
+    "lun-10",
+    "lun-15",
+    "mar-15",
+    "mer-15",
+    "mer-16"
+   ],
+   "preferences": {
+    "matin": false,
+    "eviter": [
+     "mar-am"
+    ],
+    "max_par_jour": null,
+    "enchainer": false,
+    "domaines_aimes": [
+     "cyber"
+    ]
+   },
+   "bio": ""
+  },
+  {
+   "id": "p8",
+   "nom": "Mme Lucie Fontaine",
+   "expertises": {
+    "ia": 4,
+    "cyber": 1,
+    "reseaux": 1,
+    "web": 1,
+    "embarque": 5,
+    "systemes": 3
+   },
+   "max_jurys": 4,
+   "indisponibilites": [
+    "lun-09",
+    "lun-10",
+    "lun-15",
+    "lun-16",
+    "mar-10",
+    "mar-11",
+    "mer-10"
+   ],
+   "preferences": {
+    "matin": true,
+    "eviter": [],
+    "max_par_jour": 2,
+    "enchainer": false,
+    "domaines_aimes": []
+   },
+   "bio": ""
+  }
+ ],
+ "soutenances": [
+  {
+   "id": "E01",
+   "etudiant": "Adam Y.",
+   "sujet": "Migration d'un datacenter vers le cloud",
+   "domaine": "systemes",
+   "tuteur": "p8"
+  },
+  {
+   "id": "E02",
+   "etudiant": "Nathan Y.",
+   "sujet": "Détection d'intrusions sur un réseau industriel",
+   "domaine": "cyber",
+   "tuteur": "p3"
+  },
+  {
+   "id": "E03",
+   "etudiant": "Enzo K.",
+   "sujet": "Plateforme Kubernetes pour une PME",
+   "domaine": "systemes",
+   "tuteur": "p1"
+  },
+  {
+   "id": "E04",
+   "etudiant": "Inès G.",
+   "sujet": "Tableau de bord de suivi de production",
+   "domaine": "data",
+   "tuteur": "p6"
+  },
+  {
+   "id": "E05",
+   "etudiant": "Emma H.",
+   "sujet": "Détection d'intrusions sur un réseau industriel",
+   "domaine": "cyber",
+   "tuteur": "p7"
+  },
+  {
+   "id": "E06",
+   "etudiant": "Rayan C.",
+   "sujet": "Application web de réservation de salles",
+   "domaine": "web",
+   "tuteur": "p5"
+  },
+  {
+   "id": "E07",
+   "etudiant": "Yanis R.",
+   "sujet": "Détection de fraude bancaire par apprentissage automatique",
+   "domaine": "ia",
+   "tuteur": "p1"
+  },
+  {
+   "id": "E08",
+   "etudiant": "Sacha V.",
+   "sujet": "Tableau de bord de suivi de production",
+   "domaine": "data",
+   "tuteur": "p6"
+  },
+  {
+   "id": "E09",
+   "etudiant": "Louise F.",
+   "sujet": "Boîtier de télémétrie automobile",
+   "domaine": "embarque",
+   "tuteur": "p8"
+  },
+  {
+   "id": "E10",
+   "etudiant": "Noah J.",
+   "sujet": "Automatisation d'un réseau avec Ansible",
+   "domaine": "reseaux",
+   "tuteur": "p1"
+  },
+  {
+   "id": "E11",
+   "etudiant": "Lina C.",
+   "sujet": "Détection de fraude bancaire par apprentissage automatique",
+   "domaine": "ia",
+   "tuteur": "p3"
+  },
+  {
+   "id": "E12",
+   "etudiant": "Lucas X.",
+   "sujet": "Qualité des données d'un CRM",
+   "domaine": "data",
+   "tuteur": "p6"
+  },
+  {
+   "id": "E13",
+   "etudiant": "Tom Q.",
+   "sujet": "Industrialisation des tests d'un ERP",
+   "domaine": "logiciel",
+   "tuteur": "p2"
+  },
+  {
+   "id": "E14",
+   "etudiant": "Mehdi T.",
+   "sujet": "Accessibilité d'un site public",
+   "domaine": "web",
+   "tuteur": "p7"
+  },
+  {
+   "id": "E15",
+   "etudiant": "Alice W.",
+   "sujet": "Pentest d'une application mobile",
+   "domaine": "cyber",
+   "tuteur": "p2"
+  },
+  {
+   "id": "E16",
+   "etudiant": "Zoé V.",
+   "sujet": "Prévision de la demande d'électricité",
+   "domaine": "data",
+   "tuteur": "p2"
+  },
+  {
+   "id": "E17",
+   "etudiant": "Jade I.",
+   "sujet": "Boîtier de télémétrie automobile",
+   "domaine": "embarque",
+   "tuteur": "p8"
+  },
+  {
+   "id": "E18",
+   "etudiant": "Maëlys V.",
+   "sujet": "Tableau de bord de suivi de production",
+   "domaine": "data",
+   "tuteur": "p6"
+  }
+ ],
+ "evenements": [
+  {
+   "id": "ev1",
+   "type": "prof_malade",
+   "prof": "p2",
+   "jour": "mer",
+   "salle": null,
+   "soutenance": null,
+   "description": "M. Julien Moreau est malade mer : ses jurys de la journée sont à remplacer"
+  },
+  {
+   "id": "ev2",
+   "type": "salle_fermee",
+   "prof": null,
+   "jour": "lun",
+   "salle": "turing",
+   "soutenance": null,
+   "description": "La salle Amphi Turing est fermée lun (dégât des eaux)"
+  },
+  {
+   "id": "ev3",
+   "type": "soutenance_ajoutee",
+   "prof": null,
+   "jour": null,
+   "salle": null,
+   "soutenance": {
+    "id": "E19",
+    "etudiant": "Léa C.",
+    "sujet": "Pilote de moteur pour robot mobile",
+    "domaine": "embarque",
+    "tuteur": "p8"
+   },
+   "description": "Soutenance ajoutée en dernière minute : Léa C. (systèmes embarqués)"
+  }
+ ],
+ "fermetures": []
+}

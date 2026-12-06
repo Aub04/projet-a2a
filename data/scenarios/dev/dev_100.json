@@ -1,0 +1,407 @@
+{
+ "id": "dev_100",
+ "titre": "Session générée 100 (facile)",
+ "description": "",
+ "difficulte": "facile",
+ "seed": 100,
+ "jours": [
+  "lun",
+  "mar",
+  "mer"
+ ],
+ "heures": [
+  9,
+  10,
+  11,
+  14,
+  15,
+  16
+ ],
+ "salles": [
+  {
+   "id": "turing",
+   "nom": "Amphi Turing"
+  },
+  {
+   "id": "lovelace",
+   "nom": "Salle Lovelace"
+  },
+  {
+   "id": "hopper",
+   "nom": "Salle Hopper"
+  }
+ ],
+ "profs": [
+  {
+   "id": "p1",
+   "nom": "Mme Sophie Durand",
+   "expertises": {
+    "data": 1,
+    "cyber": 5,
+    "reseaux": 4,
+    "embarque": 3
+   },
+   "max_jurys": 9,
+   "indisponibilites": [],
+   "preferences": {
+    "matin": false,
+    "eviter": [
+     "mer-pm"
+    ],
+    "max_par_jour": null,
+    "enchainer": false,
+    "domaines_aimes": [
+     "cyber"
+    ]
+   },
+   "bio": ""
+  },
+  {
+   "id": "p2",
+   "nom": "M. Hugo Lambert",
+   "expertises": {
+    "ia": 1,
+    "data": 1,
+    "cyber": 3,
+    "reseaux": 1,
+    "web": 1,
+    "embarque": 4,
+    "logiciel": 5,
+    "systemes": 1
+   },
+   "max_jurys": 7,
+   "indisponibilites": [
+    "mar-15",
+    "mer-15"
+   ],
+   "preferences": {
+    "matin": false,
+    "eviter": [
+     "lun-am"
+    ],
+    "max_par_jour": null,
+    "enchainer": false,
+    "domaines_aimes": []
+   },
+   "bio": ""
+  },
+  {
+   "id": "p3",
+   "nom": "Mme Lucie Fontaine",
+   "expertises": {
+    "ia": 4,
+    "reseaux": 3,
+    "web": 1,
+    "logiciel": 2,
+    "systemes": 5
+   },
+   "max_jurys": 7,
+   "indisponibilites": [
+    "mar-15",
+    "mar-16",
+    "mer-15"
+   ],
+   "preferences": {
+    "matin": false,
+    "eviter": [],
+    "max_par_jour": null,
+    "enchainer": true,
+    "domaines_aimes": [
+     "systemes"
+    ]
+   },
+   "bio": ""
+  },
+  {
+   "id": "p4",
+   "nom": "M. Paul Girard",
+   "expertises": {
+    "ia": 3,
+    "reseaux": 5,
+    "web": 4,
+    "logiciel": 2,
+    "systemes": 2
+   },
+   "max_jurys": 8,
+   "indisponibilites": [
+    "lun-10",
+    "lun-16"
+   ],
+   "preferences": {
+    "matin": false,
+    "eviter": [
+     "mer-pm"
+    ],
+    "max_par_jour": null,
+    "enchainer": false,
+    "domaines_aimes": []
+   },
+   "bio": ""
+  },
+  {
+   "id": "p5",
+   "nom": "Mme Inès Garcia",
+   "expertises": {
+    "ia": 2,
+    "data": 4,
+    "cyber": 2,
+    "reseaux": 2,
+    "web": 1,
+    "embarque": 5,
+    "logiciel": 1,
+    "systemes": 2
+   },
+   "max_jurys": 8,
+   "indisponibilites": [
+    "lun-15",
+    "lun-16"
+   ],
+   "preferences": {
+    "matin": false,
+    "eviter": [],
+    "max_par_jour": null,
+    "enchainer": false,
+    "domaines_aimes": []
+   },
+   "bio": ""
+  },
+  {
+   "id": "p6",
+   "nom": "M. Julien Moreau",
+   "expertises": {
+    "ia": 5,
+    "data": 1,
+    "cyber": 4,
+    "reseaux": 1,
+    "web": 3,
+    "logiciel": 1,
+    "systemes": 1
+   },
+   "max_jurys": 7,
+   "indisponibilites": [
+    "mar-09",
+    "mar-15"
+   ],
+   "preferences": {
+    "matin": false,
+    "eviter": [],
+    "max_par_jour": null,
+    "enchainer": false,
+    "domaines_aimes": []
+   },
+   "bio": ""
+  },
+  {
+   "id": "p7",
+   "nom": "Mme Chloé Petit",
+   "expertises": {
+    "data": 1,
+    "cyber": 2,
+    "reseaux": 1,
+    "web": 5,
+    "embarque": 3,
+    "logiciel": 4
+   },
+   "max_jurys": 7,
+   "indisponibilites": [
+    "mar-10",
+    "mer-14"
+   ],
+   "preferences": {
+    "matin": false,
+    "eviter": [],
+    "max_par_jour": 2,
+    "enchainer": false,
+    "domaines_aimes": []
+   },
+   "bio": ""
+  },
+  {
+   "id": "p8",
+   "nom": "M. Thomas Leroy",
+   "expertises": {
+    "data": 5,
+    "cyber": 1,
+    "reseaux": 3,
+    "embarque": 2,
+    "systemes": 4
+   },
+   "max_jurys": 7,
+   "indisponibilites": [
+    "lun-11"
+   ],
+   "preferences": {
+    "matin": false,
+    "eviter": [],
+    "max_par_jour": null,
+    "enchainer": true,
+    "domaines_aimes": []
+   },
+   "bio": ""
+  }
+ ],
+ "soutenances": [
+  {
+   "id": "E01",
+   "etudiant": "Maëlys T.",
+   "sujet": "Accessibilité d'un site public",
+   "domaine": "web",
+   "tuteur": "p7"
+  },
+  {
+   "id": "E02",
+   "etudiant": "Sarah B.",
+   "sujet": "Gestion des identités et des accès",
+   "domaine": "cyber",
+   "tuteur": "p1"
+  },
+  {
+   "id": "E03",
+   "etudiant": "Hugo F.",
+   "sujet": "Supervision réseau d'un campus",
+   "domaine": "reseaux",
+   "tuteur": "p1"
+  },
+  {
+   "id": "E04",
+   "etudiant": "Inès D.",
+   "sujet": "Mise en place d'un SOC dans une PME",
+   "domaine": "cyber",
+   "tuteur": "p1"
+  },
+  {
+   "id": "E05",
+   "etudiant": "Zoé B.",
+   "sujet": "Chaîne d'intégration continue pour une équipe mobile",
+   "domaine": "logiciel",
+   "tuteur": "p2"
+  },
+  {
+   "id": "E06",
+   "etudiant": "Léa Q.",
+   "sujet": "Plateforme Kubernetes pour une PME",
+   "domaine": "systemes",
+   "tuteur": "p8"
+  },
+  {
+   "id": "E07",
+   "etudiant": "Noah N.",
+   "sujet": "Prévision de la demande d'électricité",
+   "domaine": "data",
+   "tuteur": "p5"
+  },
+  {
+   "id": "E08",
+   "etudiant": "Ilyes I.",
+   "sujet": "Industrialisation des tests d'un ERP",
+   "domaine": "logiciel",
+   "tuteur": "p5"
+  },
+  {
+   "id": "E09",
+   "etudiant": "Louise M.",
+   "sujet": "Wi-Fi haute densité pour un stade",
+   "domaine": "reseaux",
+   "tuteur": "p4"
+  },
+  {
+   "id": "E10",
+   "etudiant": "Nathan B.",
+   "sujet": "Supervision réseau d'un campus",
+   "domaine": "reseaux",
+   "tuteur": "p1"
+  },
+  {
+   "id": "E11",
+   "etudiant": "Alice U.",
+   "sujet": "Prévision de la demande d'électricité",
+   "domaine": "data",
+   "tuteur": "p5"
+  },
+  {
+   "id": "E12",
+   "etudiant": "Yanis C.",
+   "sujet": "Wi-Fi haute densité pour un stade",
+   "domaine": "reseaux",
+   "tuteur": "p4"
+  },
+  {
+   "id": "E13",
+   "etudiant": "Mehdi B.",
+   "sujet": "Détection d'intrusions sur un réseau industriel",
+   "domaine": "cyber",
+   "tuteur": "p6"
+  },
+  {
+   "id": "E14",
+   "etudiant": "Sacha Z.",
+   "sujet": "Architecture microservices d'une banque",
+   "domaine": "logiciel",
+   "tuteur": "p2"
+  },
+  {
+   "id": "E15",
+   "etudiant": "Lucas V.",
+   "sujet": "Détection de fraude bancaire par apprentissage automatique",
+   "domaine": "ia",
+   "tuteur": "p3"
+  },
+  {
+   "id": "E16",
+   "etudiant": "Camille M.",
+   "sujet": "Agents LLM pour l'automatisation de tâches",
+   "domaine": "ia",
+   "tuteur": "p6"
+  },
+  {
+   "id": "E17",
+   "etudiant": "Manon T.",
+   "sujet": "Tableau de bord de suivi de production",
+   "domaine": "data",
+   "tuteur": "p8"
+  },
+  {
+   "id": "E18",
+   "etudiant": "Adam N.",
+   "sujet": "Drone autonome pour l'inspection d'ouvrages",
+   "domaine": "embarque",
+   "tuteur": "p2"
+  }
+ ],
+ "evenements": [
+  {
+   "id": "ev1",
+   "type": "prof_malade",
+   "prof": "p1",
+   "jour": "mar",
+   "salle": null,
+   "soutenance": null,
+   "description": "Mme Sophie Durand est malade mar : ses jurys de la journée sont à remplacer"
+  },
+  {
+   "id": "ev2",
+   "type": "salle_fermee",
+   "prof": null,
+   "jour": "lun",
+   "salle": "turing",
+   "soutenance": null,
+   "description": "La salle Amphi Turing est fermée lun (dégât des eaux)"
+  },
+  {
+   "id": "ev3",
+   "type": "soutenance_ajoutee",
+   "prof": null,
+   "jour": null,
+   "salle": null,
+   "soutenance": {
+    "id": "E19",
+    "etudiant": "Enzo U.",
+    "sujet": "Industrialisation des tests d'un ERP",
+    "domaine": "logiciel",
+    "tuteur": "p7"
+   },
+   "description": "Soutenance ajoutée en dernière minute : Enzo U. (génie logiciel)"
+  }
+ ],
+ "fermetures": []
+}

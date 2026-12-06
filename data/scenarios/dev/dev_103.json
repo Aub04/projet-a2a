@@ -1,0 +1,415 @@
+{
+ "id": "dev_103",
+ "titre": "Session générée 103 (facile)",
+ "description": "",
+ "difficulte": "facile",
+ "seed": 103,
+ "jours": [
+  "lun",
+  "mar",
+  "mer"
+ ],
+ "heures": [
+  9,
+  10,
+  11,
+  14,
+  15,
+  16
+ ],
+ "salles": [
+  {
+   "id": "turing",
+   "nom": "Amphi Turing"
+  },
+  {
+   "id": "lovelace",
+   "nom": "Salle Lovelace"
+  },
+  {
+   "id": "hopper",
+   "nom": "Salle Hopper"
+  }
+ ],
+ "profs": [
+  {
+   "id": "p1",
+   "nom": "M. Paul Girard",
+   "expertises": {
+    "data": 5,
+    "reseaux": 4,
+    "web": 3,
+    "systemes": 2
+   },
+   "max_jurys": 7,
+   "indisponibilites": [
+    "mer-10",
+    "mer-16"
+   ],
+   "preferences": {
+    "matin": false,
+    "eviter": [],
+    "max_par_jour": null,
+    "enchainer": false,
+    "domaines_aimes": [
+     "data"
+    ]
+   },
+   "bio": ""
+  },
+  {
+   "id": "p2",
+   "nom": "M. Hugo Lambert",
+   "expertises": {
+    "ia": 4,
+    "data": 3,
+    "cyber": 5,
+    "reseaux": 1,
+    "embarque": 2,
+    "logiciel": 2
+   },
+   "max_jurys": 7,
+   "indisponibilites": [
+    "lun-15",
+    "mar-10",
+    "mer-14"
+   ],
+   "preferences": {
+    "matin": false,
+    "eviter": [
+     "mer-am"
+    ],
+    "max_par_jour": null,
+    "enchainer": false,
+    "domaines_aimes": [
+     "cyber"
+    ]
+   },
+   "bio": ""
+  },
+  {
+   "id": "p3",
+   "nom": "M. Thomas Leroy",
+   "expertises": {
+    "ia": 1,
+    "cyber": 2,
+    "web": 5,
+    "embarque": 2,
+    "logiciel": 1,
+    "systemes": 4
+   },
+   "max_jurys": 8,
+   "indisponibilites": [],
+   "preferences": {
+    "matin": true,
+    "eviter": [
+     "lun-pm"
+    ],
+    "max_par_jour": null,
+    "enchainer": true,
+    "domaines_aimes": []
+   },
+   "bio": ""
+  },
+  {
+   "id": "p4",
+   "nom": "M. Karim Benali",
+   "expertises": {
+    "data": 2,
+    "cyber": 1,
+    "reseaux": 5,
+    "embarque": 2,
+    "logiciel": 4,
+    "systemes": 3
+   },
+   "max_jurys": 7,
+   "indisponibilites": [
+    "mar-09",
+    "mer-10",
+    "mer-16"
+   ],
+   "preferences": {
+    "matin": false,
+    "eviter": [],
+    "max_par_jour": null,
+    "enchainer": true,
+    "domaines_aimes": []
+   },
+   "bio": ""
+  },
+  {
+   "id": "p5",
+   "nom": "Mme Chloé Petit",
+   "expertises": {
+    "ia": 5,
+    "data": 3,
+    "cyber": 1,
+    "reseaux": 2,
+    "web": 1,
+    "embarque": 4,
+    "logiciel": 1,
+    "systemes": 1
+   },
+   "max_jurys": 8,
+   "indisponibilites": [
+    "mar-09"
+   ],
+   "preferences": {
+    "matin": false,
+    "eviter": [],
+    "max_par_jour": null,
+    "enchainer": false,
+    "domaines_aimes": [
+     "ia"
+    ]
+   },
+   "bio": ""
+  },
+  {
+   "id": "p6",
+   "nom": "M. Julien Moreau",
+   "expertises": {
+    "ia": 3,
+    "data": 4,
+    "cyber": 1,
+    "web": 2,
+    "logiciel": 1,
+    "systemes": 5
+   },
+   "max_jurys": 7,
+   "indisponibilites": [
+    "lun-10",
+    "mar-16",
+    "mer-09",
+    "mer-10"
+   ],
+   "preferences": {
+    "matin": false,
+    "eviter": [],
+    "max_par_jour": null,
+    "enchainer": false,
+    "domaines_aimes": []
+   },
+   "bio": ""
+  },
+  {
+   "id": "p7",
+   "nom": "M. Malik Haddad",
+   "expertises": {
+    "ia": 2,
+    "data": 3,
+    "cyber": 4,
+    "reseaux": 2,
+    "web": 1,
+    "embarque": 1,
+    "logiciel": 5,
+    "systemes": 1
+   },
+   "max_jurys": 8,
+   "indisponibilites": [
+    "mar-14",
+    "mer-10"
+   ],
+   "preferences": {
+    "matin": false,
+    "eviter": [],
+    "max_par_jour": 2,
+    "enchainer": false,
+    "domaines_aimes": []
+   },
+   "bio": ""
+  },
+  {
+   "id": "p8",
+   "nom": "Mme Inès Garcia",
+   "expertises": {
+    "data": 1,
+    "reseaux": 3,
+    "web": 4,
+    "embarque": 5,
+    "logiciel": 2
+   },
+   "max_jurys": 8,
+   "indisponibilites": [
+    "lun-14",
+    "mar-16",
+    "mer-10",
+    "mer-14"
+   ],
+   "preferences": {
+    "matin": true,
+    "eviter": [],
+    "max_par_jour": 2,
+    "enchainer": false,
+    "domaines_aimes": [
+     "embarque"
+    ]
+   },
+   "bio": ""
+  }
+ ],
+ "soutenances": [
+  {
+   "id": "E01",
+   "etudiant": "Enzo J.",
+   "sujet": "Chaîne d'intégration continue pour une équipe mobile",
+   "domaine": "logiciel",
+   "tuteur": "p4"
+  },
+  {
+   "id": "E02",
+   "etudiant": "Rayan Q.",
+   "sujet": "Migration d'un datacenter vers le cloud",
+   "domaine": "systemes",
+   "tuteur": "p3"
+  },
+  {
+   "id": "E03",
+   "etudiant": "Camille U.",
+   "sujet": "Drone autonome pour l'inspection d'ouvrages",
+   "domaine": "embarque",
+   "tuteur": "p8"
+  },
+  {
+   "id": "E04",
+   "etudiant": "Lina U.",
+   "sujet": "Migration vers le SD-WAN",
+   "domaine": "reseaux",
+   "tuteur": "p1"
+  },
+  {
+   "id": "E05",
+   "etudiant": "Jade Y.",
+   "sujet": "Refactoring d'un logiciel métier ancien",
+   "domaine": "logiciel",
+   "tuteur": "p7"
+  },
+  {
+   "id": "E06",
+   "etudiant": "Sarah Q.",
+   "sujet": "Migration d'un datacenter vers le cloud",
+   "domaine": "systemes",
+   "tuteur": "p6"
+  },
+  {
+   "id": "E07",
+   "etudiant": "Emma K.",
+   "sujet": "Supervision d'infrastructures avec Prometheus",
+   "domaine": "systemes",
+   "tuteur": "p7"
+  },
+  {
+   "id": "E08",
+   "etudiant": "Maëlys V.",
+   "sujet": "Migration d'un datacenter vers le cloud",
+   "domaine": "systemes",
+   "tuteur": "p3"
+  },
+  {
+   "id": "E09",
+   "etudiant": "Léa K.",
+   "sujet": "Assistant conversationnel pour le support client",
+   "domaine": "ia",
+   "tuteur": "p2"
+  },
+  {
+   "id": "E10",
+   "etudiant": "Mehdi D.",
+   "sujet": "Refactoring d'un logiciel métier ancien",
+   "domaine": "logiciel",
+   "tuteur": "p4"
+  },
+  {
+   "id": "E11",
+   "etudiant": "Zoé T.",
+   "sujet": "Prévision de la demande d'électricité",
+   "domaine": "data",
+   "tuteur": "p1"
+  },
+  {
+   "id": "E12",
+   "etudiant": "Adam Z.",
+   "sujet": "Drone autonome pour l'inspection d'ouvrages",
+   "domaine": "embarque",
+   "tuteur": "p3"
+  },
+  {
+   "id": "E13",
+   "etudiant": "Yanis N.",
+   "sujet": "Drone autonome pour l'inspection d'ouvrages",
+   "domaine": "embarque",
+   "tuteur": "p5"
+  },
+  {
+   "id": "E14",
+   "etudiant": "Alice J.",
+   "sujet": "Plateforme Kubernetes pour une PME",
+   "domaine": "systemes",
+   "tuteur": "p5"
+  },
+  {
+   "id": "E15",
+   "etudiant": "Lucas X.",
+   "sujet": "Architecture microservices d'une banque",
+   "domaine": "logiciel",
+   "tuteur": "p7"
+  },
+  {
+   "id": "E16",
+   "etudiant": "Ilyes V.",
+   "sujet": "Plan de reprise d'activité",
+   "domaine": "systemes",
+   "tuteur": "p6"
+  },
+  {
+   "id": "E17",
+   "etudiant": "Manon M.",
+   "sujet": "Migration d'un datacenter vers le cloud",
+   "domaine": "systemes",
+   "tuteur": "p2"
+  },
+  {
+   "id": "E18",
+   "etudiant": "Sacha Z.",
+   "sujet": "Assistant conversationnel pour le support client",
+   "domaine": "ia",
+   "tuteur": "p5"
+  }
+ ],
+ "evenements": [
+  {
+   "id": "ev1",
+   "type": "prof_malade",
+   "prof": "p1",
+   "jour": "mar",
+   "salle": null,
+   "soutenance": null,
+   "description": "M. Paul Girard est malade mar : ses jurys de la journée sont à remplacer"
+  },
+  {
+   "id": "ev2",
+   "type": "salle_fermee",
+   "prof": null,
+   "jour": "mer",
+   "salle": "hopper",
+   "soutenance": null,
+   "description": "La salle Salle Hopper est fermée mer (dégât des eaux)"
+  },
+  {
+   "id": "ev3",
+   "type": "soutenance_ajoutee",
+   "prof": null,
+   "jour": null,
+   "salle": null,
+   "soutenance": {
+    "id": "E19",
+    "etudiant": "Nathan I.",
+    "sujet": "Plateforme Kubernetes pour une PME",
+    "domaine": "systemes",
+    "tuteur": "p6"
+   },
+   "description": "Soutenance ajoutée en dernière minute : Nathan I. (systèmes et cloud)"
+  }
+ ],
+ "fermetures": []
+}

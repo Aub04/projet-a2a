@@ -1,0 +1,436 @@
+{
+ "id": "dev_104",
+ "titre": "Session générée 104 (serre)",
+ "description": "",
+ "difficulte": "serre",
+ "seed": 104,
+ "jours": [
+  "lun",
+  "mar",
+  "mer"
+ ],
+ "heures": [
+  9,
+  10,
+  11,
+  14,
+  15,
+  16
+ ],
+ "salles": [
+  {
+   "id": "turing",
+   "nom": "Amphi Turing"
+  },
+  {
+   "id": "lovelace",
+   "nom": "Salle Lovelace"
+  },
+  {
+   "id": "hopper",
+   "nom": "Salle Hopper"
+  }
+ ],
+ "profs": [
+  {
+   "id": "p1",
+   "nom": "Mme Claire Martin",
+   "expertises": {
+    "ia": 1,
+    "cyber": 5,
+    "reseaux": 2,
+    "web": 1,
+    "embarque": 4,
+    "logiciel": 1,
+    "systemes": 2
+   },
+   "max_jurys": 6,
+   "indisponibilites": [
+    "lun-09",
+    "lun-15",
+    "mar-14",
+    "mar-15",
+    "mer-09",
+    "mer-11",
+    "mer-15"
+   ],
+   "preferences": {
+    "matin": true,
+    "eviter": [
+     "mer-pm"
+    ],
+    "max_par_jour": null,
+    "enchainer": true,
+    "domaines_aimes": []
+   },
+   "bio": ""
+  },
+  {
+   "id": "p2",
+   "nom": "M. Thomas Leroy",
+   "expertises": {
+    "ia": 1,
+    "data": 1,
+    "cyber": 3,
+    "reseaux": 1,
+    "web": 5,
+    "embarque": 2,
+    "logiciel": 4,
+    "systemes": 1
+   },
+   "max_jurys": 5,
+   "indisponibilites": [
+    "lun-09",
+    "mar-10",
+    "mar-15",
+    "mer-10"
+   ],
+   "preferences": {
+    "matin": true,
+    "eviter": [],
+    "max_par_jour": null,
+    "enchainer": false,
+    "domaines_aimes": [
+     "web"
+    ]
+   },
+   "bio": ""
+  },
+  {
+   "id": "p3",
+   "nom": "Mme Lucie Fontaine",
+   "expertises": {
+    "ia": 2,
+    "reseaux": 5,
+    "web": 2,
+    "logiciel": 3,
+    "systemes": 4
+   },
+   "max_jurys": 6,
+   "indisponibilites": [
+    "lun-10",
+    "lun-16",
+    "mar-11",
+    "mar-16",
+    "mer-10",
+    "mer-11",
+    "mer-15"
+   ],
+   "preferences": {
+    "matin": true,
+    "eviter": [
+     "mar-pm"
+    ],
+    "max_par_jour": null,
+    "enchainer": true,
+    "domaines_aimes": [
+     "reseaux"
+    ]
+   },
+   "bio": ""
+  },
+  {
+   "id": "p4",
+   "nom": "Mme Inès Garcia",
+   "expertises": {
+    "ia": 1,
+    "data": 4,
+    "cyber": 1,
+    "reseaux": 2,
+    "web": 2,
+    "embarque": 5,
+    "systemes": 3
+   },
+   "max_jurys": 6,
+   "indisponibilites": [
+    "mar-11",
+    "mar-15",
+    "mer-10"
+   ],
+   "preferences": {
+    "matin": false,
+    "eviter": [],
+    "max_par_jour": null,
+    "enchainer": false,
+    "domaines_aimes": [
+     "embarque"
+    ]
+   },
+   "bio": ""
+  },
+  {
+   "id": "p5",
+   "nom": "M. Julien Moreau",
+   "expertises": {
+    "ia": 4,
+    "data": 1,
+    "logiciel": 5
+   },
+   "max_jurys": 5,
+   "indisponibilites": [
+    "lun-09",
+    "mar-15",
+    "mer-10",
+    "mer-14"
+   ],
+   "preferences": {
+    "matin": true,
+    "eviter": [
+     "mar-pm"
+    ],
+    "max_par_jour": null,
+    "enchainer": true,
+    "domaines_aimes": []
+   },
+   "bio": ""
+  },
+  {
+   "id": "p6",
+   "nom": "M. Paul Girard",
+   "expertises": {
+    "ia": 2,
+    "data": 1,
+    "cyber": 4,
+    "web": 1,
+    "systemes": 5
+   },
+   "max_jurys": 5,
+   "indisponibilites": [
+    "lun-10",
+    "mar-10",
+    "mer-14",
+    "mer-16"
+   ],
+   "preferences": {
+    "matin": false,
+    "eviter": [],
+    "max_par_jour": null,
+    "enchainer": false,
+    "domaines_aimes": []
+   },
+   "bio": ""
+  },
+  {
+   "id": "p7",
+   "nom": "M. Hugo Lambert",
+   "expertises": {
+    "data": 5,
+    "web": 4
+   },
+   "max_jurys": 6,
+   "indisponibilites": [
+    "lun-16",
+    "mar-10",
+    "mar-11",
+    "mar-14",
+    "mar-16",
+    "mer-11",
+    "mer-16"
+   ],
+   "preferences": {
+    "matin": false,
+    "eviter": [
+     "mar-am"
+    ],
+    "max_par_jour": 2,
+    "enchainer": false,
+    "domaines_aimes": []
+   },
+   "bio": ""
+  },
+  {
+   "id": "p8",
+   "nom": "M. Karim Benali",
+   "expertises": {
+    "ia": 5,
+    "data": 2,
+    "cyber": 2,
+    "reseaux": 4,
+    "web": 2,
+    "embarque": 1,
+    "logiciel": 3
+   },
+   "max_jurys": 5,
+   "indisponibilites": [
+    "lun-14",
+    "mar-09",
+    "mer-09",
+    "mer-11"
+   ],
+   "preferences": {
+    "matin": false,
+    "eviter": [
+     "mer-pm"
+    ],
+    "max_par_jour": null,
+    "enchainer": false,
+    "domaines_aimes": []
+   },
+   "bio": ""
+  }
+ ],
+ "soutenances": [
+  {
+   "id": "E01",
+   "etudiant": "Sacha D.",
+   "sujet": "Application web de réservation de salles",
+   "domaine": "web",
+   "tuteur": "p2"
+  },
+  {
+   "id": "E02",
+   "etudiant": "Léa N.",
+   "sujet": "Assistant conversationnel pour le support client",
+   "domaine": "ia",
+   "tuteur": "p2"
+  },
+  {
+   "id": "E03",
+   "etudiant": "Camille H.",
+   "sujet": "Supervision réseau d'un campus",
+   "domaine": "reseaux",
+   "tuteur": "p3"
+  },
+  {
+   "id": "E04",
+   "etudiant": "Ilyes H.",
+   "sujet": "Supervision réseau d'un campus",
+   "domaine": "reseaux",
+   "tuteur": "p3"
+  },
+  {
+   "id": "E05",
+   "etudiant": "Manon Q.",
+   "sujet": "Capteurs connectés pour l'agriculture",
+   "domaine": "embarque",
+   "tuteur": "p4"
+  },
+  {
+   "id": "E06",
+   "etudiant": "Enzo A.",
+   "sujet": "Drone autonome pour l'inspection d'ouvrages",
+   "domaine": "embarque",
+   "tuteur": "p4"
+  },
+  {
+   "id": "E07",
+   "etudiant": "Mehdi H.",
+   "sujet": "Industrialisation des tests d'un ERP",
+   "domaine": "logiciel",
+   "tuteur": "p5"
+  },
+  {
+   "id": "E08",
+   "etudiant": "Lucas Y.",
+   "sujet": "Capteurs connectés pour l'agriculture",
+   "domaine": "embarque",
+   "tuteur": "p1"
+  },
+  {
+   "id": "E09",
+   "etudiant": "Alice I.",
+   "sujet": "Refonte d'un site e-commerce",
+   "domaine": "web",
+   "tuteur": "p7"
+  },
+  {
+   "id": "E10",
+   "etudiant": "Zoé Y.",
+   "sujet": "Migration vers le SD-WAN",
+   "domaine": "reseaux",
+   "tuteur": "p3"
+  },
+  {
+   "id": "E11",
+   "etudiant": "Sarah R.",
+   "sujet": "Mise en place d'un SOC dans une PME",
+   "domaine": "cyber",
+   "tuteur": "p8"
+  },
+  {
+   "id": "E12",
+   "etudiant": "Noah L.",
+   "sujet": "Accessibilité d'un site public",
+   "domaine": "web",
+   "tuteur": "p7"
+  },
+  {
+   "id": "E13",
+   "etudiant": "Rayan F.",
+   "sujet": "Gestion des identités et des accès",
+   "domaine": "cyber",
+   "tuteur": "p1"
+  },
+  {
+   "id": "E14",
+   "etudiant": "Hugo V.",
+   "sujet": "Portail RH en React",
+   "domaine": "web",
+   "tuteur": "p2"
+  },
+  {
+   "id": "E15",
+   "etudiant": "Yanis D.",
+   "sujet": "Capteurs connectés pour l'agriculture",
+   "domaine": "embarque",
+   "tuteur": "p1"
+  },
+  {
+   "id": "E16",
+   "etudiant": "Tom Z.",
+   "sujet": "Détection de fraude bancaire par apprentissage automatique",
+   "domaine": "ia",
+   "tuteur": "p8"
+  },
+  {
+   "id": "E17",
+   "etudiant": "Lina Z.",
+   "sujet": "Refactoring d'un logiciel métier ancien",
+   "domaine": "logiciel",
+   "tuteur": "p5"
+  },
+  {
+   "id": "E18",
+   "etudiant": "Jade W.",
+   "sujet": "Migration vers le SD-WAN",
+   "domaine": "reseaux",
+   "tuteur": "p8"
+  }
+ ],
+ "evenements": [
+  {
+   "id": "ev1",
+   "type": "prof_malade",
+   "prof": "p5",
+   "jour": "mar",
+   "salle": null,
+   "soutenance": null,
+   "description": "M. Julien Moreau est malade mar : ses jurys de la journée sont à remplacer"
+  },
+  {
+   "id": "ev2",
+   "type": "salle_fermee",
+   "prof": null,
+   "jour": "mar",
+   "salle": "lovelace",
+   "soutenance": null,
+   "description": "La salle Salle Lovelace est fermée mar (dégât des eaux)"
+  },
+  {
+   "id": "ev3",
+   "type": "soutenance_ajoutee",
+   "prof": null,
+   "jour": null,
+   "salle": null,
+   "soutenance": {
+    "id": "E19",
+    "etudiant": "Maëlys T.",
+    "sujet": "Chaîne d'intégration continue pour une équipe mobile",
+    "domaine": "logiciel",
+    "tuteur": "p5"
+   },
+   "description": "Soutenance ajoutée en dernière minute : Maëlys T. (génie logiciel)"
+  }
+ ],
+ "fermetures": []
+}

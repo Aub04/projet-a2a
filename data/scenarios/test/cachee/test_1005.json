@@ -1,0 +1,166 @@
+{
+ "affectations": {
+  "E11": {
+   "soutenance": "E11",
+   "jury": [
+    "p4",
+    "p8"
+   ],
+   "slot": "mer-14",
+   "salle": "turing"
+  },
+  "E05": {
+   "soutenance": "E05",
+   "jury": [
+    "p1",
+    "p5"
+   ],
+   "slot": "lun-10",
+   "salle": "turing"
+  },
+  "E03": {
+   "soutenance": "E03",
+   "jury": [
+    "p2",
+    "p3"
+   ],
+   "slot": "mer-11",
+   "salle": "turing"
+  },
+  "E12": {
+   "soutenance": "E12",
+   "jury": [
+    "p2",
+    "p6"
+   ],
+   "slot": "mer-09",
+   "salle": "turing"
+  },
+  "E08": {
+   "soutenance": "E08",
+   "jury": [
+    "p7",
+    "p8"
+   ],
+   "slot": "mar-16",
+   "salle": "turing"
+  },
+  "E04": {
+   "soutenance": "E04",
+   "jury": [
+    "p6",
+    "p7"
+   ],
+   "slot": "lun-16",
+   "salle": "turing"
+  },
+  "E07": {
+   "soutenance": "E07",
+   "jury": [
+    "p3",
+    "p4"
+   ],
+   "slot": "lun-11",
+   "salle": "turing"
+  },
+  "E09": {
+   "soutenance": "E09",
+   "jury": [
+    "p1",
+    "p2"
+   ],
+   "slot": "lun-11",
+   "salle": "lovelace"
+  },
+  "E14": {
+   "soutenance": "E14",
+   "jury": [
+    "p5",
+    "p8"
+   ],
+   "slot": "lun-15",
+   "salle": "turing"
+  },
+  "E15": {
+   "soutenance": "E15",
+   "jury": [
+    "p6",
+    "p7"
+   ],
+   "slot": "mar-15",
+   "salle": "turing"
+  },
+  "E16": {
+   "soutenance": "E16",
+   "jury": [
+    "p3",
+    "p4"
+   ],
+   "slot": "lun-09",
+   "salle": "turing"
+  },
+  "E02": {
+   "soutenance": "E02",
+   "jury": [
+    "p3",
+    "p5"
+   ],
+   "slot": "mer-10",
+   "salle": "turing"
+  },
+  "E18": {
+   "soutenance": "E18",
+   "jury": [
+    "p1",
+    "p4"
+   ],
+   "slot": "mar-10",
+   "salle": "turing"
+  },
+  "E01": {
+   "soutenance": "E01",
+   "jury": [
+    "p1",
+    "p7"
+   ],
+   "slot": "mar-09",
+   "salle": "turing"
+  },
+  "E06": {
+   "soutenance": "E06",
+   "jury": [
+    "p1",
+    "p8"
+   ],
+   "slot": "lun-14",
+   "salle": "turing"
+  },
+  "E10": {
+   "soutenance": "E10",
+   "jury": [
+    "p5",
+    "p6"
+   ],
+   "slot": "mar-14",
+   "salle": "turing"
+  },
+  "E13": {
+   "soutenance": "E13",
+   "jury": [
+    "p2",
+    "p3"
+   ],
+   "slot": "mer-15",
+   "salle": "turing"
+  },
+  "E17": {
+   "soutenance": "E17",
+   "jury": [
+    "p6",
+    "p8"
+   ],
+   "slot": "lun-10",
+   "salle": "lovelace"
+  }
+ }
+}

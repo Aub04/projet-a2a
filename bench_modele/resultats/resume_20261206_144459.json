@@ -1,0 +1,73 @@
+[
+  {
+    "model": "qwen3:8b",
+    "gpu_pct": 100.0,
+    "rapide": {
+      "appels": 34,
+      "json_ok_pct": 100.0,
+      "correct_pct": 64.7,
+      "par_famille_pct": {
+        "A": 80,
+        "B": 50,
+        "C": 50,
+        "D": 0,
+        "E": 100,
+        "F": 100
+      },
+      "latence_med_s": 3.85,
+      "latence_max_s": 6.66,
+      "tok_s_med": 60.7
+    },
+    "think": {
+      "appels": 17,
+      "json_ok_pct": 100.0,
+      "correct_pct": 82.4,
+      "par_famille_pct": {
+        "A": 80,
+        "B": 50,
+        "C": 100,
+        "D": 50,
+        "E": 100,
+        "F": 100
+      },
+      "latence_med_s": 11.09,
+      "latence_max_s": 271.82,
+      "tok_s_med": 52.5
+    },
+    "parallele": {
+      "agents": 8,
+      "duree_totale_s": 16.22,
+      "equivalent_sequentiel_s": 30.8,
+      "gain": 1.9
+    }
+  },
+  {
+    "model": "llama3.1:8b",
+    "gpu_pct": 100.0,
+    "rapide": {
+      "appels": 34,
+      "json_ok_pct": 100.0,
+      "correct_pct": 55.9,
+      "par_famille_pct": {
+        "A": 60,
+        "B": 100,
+        "C": 25,
+        "D": 0,
+        "E": 100,
+        "F": 75
+      },
+      "latence_med_s": 5.04,
+      "latence_max_s": 9.75,
+      "tok_s_med": 64.5
+    },
+    "think": {
+      "error": "HTTP 400: {\"error\":\"\\\"llama3.1:8b\\\" does not support thinking\"}"
+    },
+    "parallele": {
+      "agents": 8,
+      "duree_totale_s": 23.41,
+      "equivalent_sequentiel_s": 40.32,
+      "gain": 1.72
+    }
+  }
+]
