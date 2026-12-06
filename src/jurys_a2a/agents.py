@@ -647,7 +647,7 @@ class OrchestrateurAgent:
                     a.salle = salles_libres(self.vue, self.plan, a.slot)[0]
                     self.plan.ajouter(a)  # le remplacement a échoué : retour au jury d'origine
                     ctx.plan_ajout(a, self.id, "objection non satisfaite : jury d'origine maintenu")
-                else:
+                elif not self._reparer(sid):
                     ctx.escalade(sid, self.id, "aucune option sans conflit après objection")
             apres = {p.id: self._part(p.id) for p in self.vue.profs}
             a_consulter = sorted({p for p in apres if apres[p] != avant[p]} | {pid for pid, _ in objections})
