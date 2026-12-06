@@ -85,7 +85,7 @@ def _resume_run(r: dict) -> dict:
         "optimum_placees": r.get("optimum", {}).get("placees"), "optimum_preferences": r.get("optimum", {}).get("score_preferences"),
         "initial": {k: i.get(k) for k in ("placees", "soutenances", "taux_placement", "violations", "score_preferences",
                                            "ecart_charge", "messages", "appels_llm", "tokens", "duree_llm_s", "duree_s",
-                                           "replis", "revele_creneaux", "revele_preferences", "revele_expositions")},
+                                           "replis", "revele_creneaux", "revele_preferences", "revele_expositions", "reparations")},
         "planning_initial": {a["soutenance"]: [a["jury"], a["slot"]] for a in i.get("planning", [])},
         "imprevus": [{k: e.get(k) for k in ("placees", "soutenances", "violations", "valide", "messages", "appels_llm",
                                              "duree_s", "optimum_placees", "score_preferences")} | {"type": e["evenement"]["type"]}
@@ -221,6 +221,7 @@ def _agreger(lignes: list[dict]) -> dict:
         "revele_creneaux": _moy([i["revele_creneaux"] for i in ini]),
         "revele_preferences": _moy([i["revele_preferences"] for i in ini]),
         "revele_expositions": _moy([i.get("revele_expositions") for i in ini]),
+        "reparations": _moy([i.get("reparations") for i in ini]),
         "imprevu_valide_pct": _moy([100 * bool(e["valide"]) for e in imp]),
         "imprevu_ratio_optimum": _moy([e["placees"] / e["optimum_placees"] for e in imp if e.get("optimum_placees")]),
         "imprevu_messages": _moy([e["messages"] for e in imp]),
@@ -306,6 +307,7 @@ def _markdown(res: dict) -> str:
             ("Durée (s)", "duree_s", False), ("Replis du LLM (%)", "replis_pct", False),
             ("Créneaux privés révélés", "revele_creneaux", False), ("Préférences révélées", "revele_preferences", False),
             ("Copies d'infos privées reçues par d'autres agents", "revele_expositions", False),
+            ("Soutenances placées par réparation (vue globale)", "reparations", False),
             ("Imprévus : planning valide (%)", "imprevu_valide_pct", False),
             ("Imprévus : part de l'optimum", "imprevu_ratio_optimum", True),
             ("Imprévus : messages pour s'en remettre", "imprevu_messages", False)]

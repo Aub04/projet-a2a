@@ -117,3 +117,20 @@ garder pour ses domaines. Effet : pair-à-pair 12/12 sur la vitrine avec le faux
 - Le planning proposé était valide (0 violation) : 8 soutenances sur 12 à la première passe, 11 à la deuxième ; la
   dernière (E04) n'avait plus aucune option sans conflit et a été escaladée. L'orchestrateur ne fait pas de retour
   arrière sur les soutenances déjà placées : c'est une limite connue, mesurée par l'écart à l'optimum.
+
+## 6 décembre 2026 : orchestrateur, planification par lots et réparation
+
+Constat avec le vrai modèle (vitrine) : en planifiant les 12 soutenances d'un coup, le modèle choisit des options qui
+se gênent entre elles (6 conflits sur 12 à la première passe), et une objection retirait une soutenance même quand
+aucune autre solution n'existait. Résultat : 10/12 alors que l'optimum est 12/12.
+
+Changements (orchestrateur seulement, car ils reposent sur sa vue globale) :
+
+- planification par lots de 4, des soutenances les plus contraintes (le moins d'options faisables) aux moins
+  contraintes ; les options sont recalculées après chaque lot ;
+- objection sans alternative : le jury d'origine est maintenu (l'objection est notée, et elle est dans la trace) ;
+- réparation : une soutenance bloquée peut être placée en déplaçant une soutenance déjà placée. Le pair-à-pair n'a pas
+  cette capacité, car aucun agent n'a la vue d'ensemble. C'est une différence d'architecture assumée : le nombre de
+  soutenances placées grâce à une réparation est compté à part (`reparations`) pour que son effet soit visible.
+
+Effet avec le faux LLM : vitrine 12/12 (au lieu de 11/12), dev_102 17/18, dev_105 17/18.

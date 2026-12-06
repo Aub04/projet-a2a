@@ -36,6 +36,7 @@ from jurys_a2a.llm import LLM
 
 MAX_TOURS = 3  # tours de relance (p2p) et de concertation (orchestrateur) : même limite pour les deux
 K_OPTIONS = 5  # options présentées au LLM pour un choix de jury (p2p) ; 4 par soutenance pour l'orchestrateur
+TAILLE_LOT = 4  # l'orchestrateur planifie par lots de 4 soutenances, des plus contraintes aux moins contraintes
 
 
 @dataclass
@@ -61,6 +62,7 @@ class Ctx:
             return pid
 
     erreurs: list = field(default_factory=list)
+    reparations: int = 0  # soutenances placées grâce à un déplacement (orchestrateur, vue globale)
 
     def lancer(self, coro) -> asyncio.Task:
         t = asyncio.create_task(coro)
@@ -112,7 +114,7 @@ class Ctx:
             "violations": m["violations"], "score_preferences": m["score_preferences"], "ecart_charge": m["ecart_charge"],
             "messages": c["messages"], "appels_llm": c["appels_llm"], "tokens": c["tokens"],
             "duree_llm_s": c["duree_llm_s"], "replis": c["replis"],
-            "revele_creneaux": len(self.bus.revele["creneaux"]), "revele_preferences": len(self.bus.revele["preferences"]), "revele_expositions": self.bus.expositions,
+            "revele_creneaux": len(self.bus.revele["creneaux"]), "revele_preferences": len(self.bus.revele["preferences"]), "revele_expositions": self.bus.expositions, "reparations": self.reparations,
             "duree_s": self.bus.now(), "optimum_placees": self.optimum.get("placees"),
             "optimum_preferences": self.optimum.get("score_preferences"),
         }
@@ -513,19 +515,28 @@ class OrchestrateurAgent:
             await self._concerter(profs)
             await self._finaliser(profs)
 
-    async def _planifier(self, sids: list[str], passes: int = 4) -> None:
+    async def _planifier(self, sids: list[str], passes: int = 3, escalader: bool = True) -> list[str]:
+        """Planifie par lots, des soutenances les plus contraintes aux moins contraintes.
+
+        Les options sont recalculées après chaque lot (elles tiennent compte de ce qui vient d'être placé). Une
+        soutenance proposée `passes` fois sans pouvoir être placée, ou qui n'a plus aucune option, n'est pas placée.
+        Renvoie les soutenances non placées (escaladées si `escalader`)."""
         ctx, vue = self.ctx, self.vue
         restants = [s for s in sids if s not in self.plan.affectations]
-        for passe in range(passes):
-            if not restants:
-                break
-            options = {}
+        essais: Counter = Counter()
+        echecs: list[str] = []
+        while restants:
+            options, nb_faisables = {}, {}
             for sid in restants:
+                nb_faisables[sid] = len(options_soutenance(vue, self.plan, sid, self.interdits))
                 opts = options_soutenance(vue, self.plan, sid, self.interdits, limite=4)
                 if opts:
                     options[sid] = [{"lettre": string.ascii_lowercase[i], "jury": o.jury, "slot": o.slot} for i, o in enumerate(opts)]
+            echecs += [sid for sid in restants if sid not in options]
             if not options:
                 break
+            lot = sorted(options, key=lambda x: (nb_faisables[x], x))[:TAILLE_LOT]
+            options = {sid: options[sid] for sid in lot}
             charges = Counter(j for a in self.plan.affectations.values() for j in a.jury)
             occupes: dict[str, list[str]] = {}
             for sid, a in self.plan.affectations.items():
@@ -536,25 +547,63 @@ class OrchestrateurAgent:
                                            q, schema, defaut, valider)
             choisis = {a["soutenance"]: a["option"] for a in rep.get("affectations", [])}
             # le code applique les choix (soutenances les plus contraintes d'abord) et écarte ceux qui créent un conflit
-            for sid in sorted(options, key=lambda x: len(options[x])):
-                let = choisis.get(sid)
-                o = next((o for o in options[sid] if o["lettre"] == let), None)
+            for sid in lot:
+                o = next((o for o in options[sid] if o["lettre"] == choisis.get(sid)), None)
                 if o is None:
                     continue
                 a = Affectation(soutenance=sid, jury=o["jury"], slot=o["slot"])
-                if problemes_affectation(vue, self.plan, a, verifier_salle=False):
-                    continue
                 libres = salles_libres(vue, self.plan, a.slot)
-                if not libres:
+                if problemes_affectation(vue, self.plan, a, verifier_salle=False) or not libres:
                     continue
                 a.salle = libres[0]
                 self.plan.ajouter(a)
-                ctx.plan_ajout(a, self.id, f"planification (passe {passe + 1})")
-            restants = [s for s in restants if s not in self.plan.affectations]
-            if restants and passe < passes - 1:
-                ctx.bus.emit("phase", nom="correction", detail=f"{len(restants)} soutenance(s) en conflit : l'orchestrateur replanifie")
-        for sid in restants:
-            ctx.escalade(sid, self.id, "aucune option sans conflit")
+                ctx.plan_ajout(a, self.id, "planification")
+            en_conflit = [sid for sid in lot if sid not in self.plan.affectations]
+            essais.update(en_conflit)
+            echecs += [sid for sid in en_conflit if essais[sid] >= passes]
+            restants = [s for s in sids if s not in self.plan.affectations and s not in echecs]
+            if en_conflit and restants:
+                ctx.bus.emit("phase", nom="correction",
+                             detail=f"{len(en_conflit)} soutenance(s) en conflit : l'orchestrateur les replanifie")
+        echecs = [s for s in dict.fromkeys(echecs) if s not in self.plan.affectations]
+        if escalader:
+            for sid in list(echecs):
+                if self._reparer(sid):
+                    echecs.remove(sid)
+                else:
+                    ctx.escalade(sid, self.id, "aucune option sans conflit, même en déplaçant une autre soutenance")
+        return echecs
+
+    def _reparer(self, sid: str) -> bool:
+        """Vue globale : déplacer une soutenance déjà placée pour libérer la place d'une soutenance bloquée."""
+        ctx, vue, plan = self.ctx, self.vue, self.plan
+
+        def poser(a: Affectation) -> bool:
+            libres = salles_libres(vue, plan, a.slot)
+            if problemes_affectation(vue, plan, a, verifier_salle=False) or not libres:
+                return False
+            a.salle = libres[0]
+            plan.ajouter(a)
+            return True
+
+        for xid, ax in sorted(plan.affectations.items()):
+            plan.retirer(xid)
+            for o in options_soutenance(vue, plan, sid, self.interdits):
+                if not poser(o):
+                    continue
+                for b in options_soutenance(vue, plan, xid, self.interdits):
+                    if b.slot == ax.slot and b.jury == ax.jury:
+                        continue
+                    if poser(b):
+                        ctx.plan_retrait(xid, self.id, f"déplacée pour libérer la place de {sid}")
+                        ctx.plan_ajout(b, self.id, f"réparation : déplacée pour placer {sid}")
+                        ctx.plan_ajout(o, self.id, "réparation (vue globale)")
+                        ctx.reparations += 1
+                        ctx.bus.emit("phase", nom="réparation", detail=f"{xid} déplacée pour libérer la place de {sid}")
+                        return True
+                plan.retirer(sid)
+            plan.ajouter(ax)
+        return False
 
     async def _concerter(self, a_consulter: list[str]) -> None:
         ctx = self.ctx
@@ -571,7 +620,7 @@ class OrchestrateurAgent:
             if tour == MAX_TOURS:
                 ctx.bus.emit("phase", nom="arbitrage", detail=f"{len(objections)} objection(s) restantes après {MAX_TOURS} tours : l'orchestrateur tranche")
                 return
-            touchees = []
+            touchees: dict[str, Affectation] = {}
             for pid, o in objections:
                 sl = o.get("creneau")
                 sid = next((s for s, a in self.plan.affectations.items() if pid in a.jury and a.slot == sl), None)
@@ -579,10 +628,22 @@ class OrchestrateurAgent:
                     continue
                 self.interdits.add((pid, sl))
                 self.objections.append(f"{ctx.nom(pid)} ne veut pas de jury {slot_label(sl)} : {o.get('motif', '')}")
-                self.plan.retirer(sid)
+                a = self.plan.retirer(sid)
+                if not options_soutenance(self.vue, self.plan, sid, self.interdits, limite=1):
+                    self.plan.ajouter(a)  # aucune autre solution : l'orchestrateur maintient ce jury
+                    ctx.bus.emit("phase", nom="maintien", detail=f"{sid} : objection de {ctx.nom(pid)} notée, mais aucune "
+                                 "autre solution sans conflit : l'orchestrateur maintient ce jury")
+                    continue
                 ctx.plan_retrait(sid, self.id, f"objection de {ctx.nom(pid)}")
-                touchees.append(sid)
-            await self._planifier(touchees)
+                touchees[sid] = a
+            for sid in await self._planifier(list(touchees), escalader=False):
+                a = touchees[sid]
+                if not problemes_affectation(self.vue, self.plan, a, verifier_salle=False) and salles_libres(self.vue, self.plan, a.slot):
+                    a.salle = salles_libres(self.vue, self.plan, a.slot)[0]
+                    self.plan.ajouter(a)  # le remplacement a échoué : retour au jury d'origine
+                    ctx.plan_ajout(a, self.id, "objection non satisfaite : jury d'origine maintenu")
+                else:
+                    ctx.escalade(sid, self.id, "aucune option sans conflit après objection")
             apres = {p.id: self._part(p.id) for p in self.vue.profs}
             a_consulter = sorted({p for p in apres if apres[p] != avant[p]} | {pid for pid, _ in objections})
 
