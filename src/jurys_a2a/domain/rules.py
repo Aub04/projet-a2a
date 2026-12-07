@@ -16,6 +16,7 @@ import statistics
 from collections import Counter, defaultdict
 
 from jurys_a2a.domain.models import (
+    JOURS_LABEL,
     Affectation,
     Planning,
     Scenario,
@@ -102,6 +103,8 @@ def problemes_affectation(scn: Scenario, planning: Planning, a: Affectation, ver
         return out + [f"créneau inconnu {a.slot}"]
     occ = occupations(scn, planning, sauf=a.soutenance)
     s = scn.soutenance(a.soutenance)
+    if not s.accepte(a.slot):
+        out.append(f"la soutenance doit avoir lieu {JOURS_LABEL.get(s.jour, s.jour)}")
     for p in [*a.jury, s.tuteur]:
         if a.slot in scn.prof(p).indisponibilites:
             out.append(f"{scn.prof(p).nom} n'est pas disponible à ce créneau")
@@ -214,6 +217,8 @@ def options_soutenance(scn: Scenario, planning: Planning, sid: str, interdits: s
     candidats = [p for p in scn.profs if p.id != s.tuteur and ch[p.id] < p.max_jurys]
     out = []
     for slot in scn.slots:
+        if not s.accepte(slot):
+            continue
         if not prof_libre(scn, s.tuteur, slot, occ) or nb_salles_dispo(scn, planning, slot, sauf=sid) <= 0:
             continue
         libres = [p for p in candidats if prof_libre(scn, p.id, slot, occ) and (p.id, slot) not in interdits]

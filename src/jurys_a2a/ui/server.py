@@ -75,6 +75,7 @@ class Etat:
         self.results_dir = results_dir
         self.courant: dict[str, Any] | None = None
         self.historique: dict[str, dict[str, Any]] = {}  # exécutions lancées depuis ce serveur (gardées en mémoire)
+        self.demandes: dict[str, dict[str, Any]] = {}  # démo « demande de soutenance » (une ou deux architectures)
 
     @property
     def runs_dir(self) -> Path:
@@ -105,7 +106,10 @@ class Etat:
     def run(self, run_id: str) -> dict[str, Any] | None:
         if self.courant and self.courant["run_id"] == run_id:
             return self.courant
-        return self.historique.get(run_id)
+        return self.historique.get(run_id) or self.demandes.get(run_id)
+
+    def demande_en_cours(self) -> bool:
+        return any(not r["tache"].done() for r in self.demandes.values())
 
 
 def _json(data: Any, status: int = 200) -> JSONResponse:
@@ -206,11 +210,88 @@ async def _executer(etat: Etat, run: dict[str, Any]) -> None:
         etat.historique[run["run_id"]] = run
 
 
+async def _demander(run: dict[str, Any]) -> None:
+    """Tâche d'une démo « demande » (une architecture). Les erreurs sont notées sur le bus, sans planter le serveur."""
+    from jurys_a2a import demande as dm
+
+    bus: Bus = run["bus"]
+    try:
+        run["resultat"] = await dm.demander(run["scenario"], run["arch"], run["demande"], run["llm"], bus)
+    except Exception as e:  # noqa: BLE001
+        run["erreur"] = f"{type(e).__name__}: {e}"
+        if not bus.closed:
+            bus.emit("phase", nom="erreur", detail=run["erreur"])
+            bus.close()
+
+
 def create_app(moteur: Any | None = None, runs_dir: Path | None = None, results_dir: Path | None = None) -> Starlette:
     etat = Etat(Moteur(force=moteur), runs_dir, results_dir or ROOT / "results")
 
     async def index(request: Request) -> Response:
+        return FileResponse(STATIC / "demo.html", headers={"Cache-Control": "no-cache"})
+
+    async def labo(request: Request) -> Response:
         return FileResponse(STATIC / "index.html", headers={"Cache-Control": "no-cache"})
+
+    # --- démo « demande de soutenance » ----------------------------------------------------------------------------
+
+    def _scn_demo():
+        from jurys_a2a import demande as dm
+        from jurys_a2a.runner import charger_scenario
+
+        return dm.scenario_demo(charger_scenario("vitrine"))
+
+    async def demande_contexte(request: Request) -> Response:
+        scn = _scn_demo()
+        return _json({
+            "titre": scn.titre, "jours": {j: JOURS_LABEL[j] for j in scn.jours}, "heures": scn.heures,
+            "salles": [x.nom for x in scn.salles], "nb_soutenances": len(scn.soutenances),
+            "domaines": DOMAINES_LABEL,
+            "profs": [{"id": p.id, "nom": p.nom, "expertises": [DOMAINES_LABEL[d] for d, n in
+                                                                 sorted(p.expertises.items(), key=lambda x: -x[1]) if n >= EXPERT_MIN],
+                       "max_jurys": p.max_jurys, "preferences": p.preferences.textes()} for p in scn.profs],
+            "semaine": [{"id": x.id, "etudiant": x.etudiant, "domaine": DOMAINES_LABEL[x.domaine]} for x in scn.soutenances]})
+
+    async def demande_interpreter(request: Request) -> Response:
+        from jurys_a2a import demande as dm
+
+        try:
+            body = await request.json()
+        except Exception:  # noqa: BLE001
+            body = {}
+        texte = str(body.get("texte", "")).strip()
+        if not texte:
+            return _erreur("écrivez une demande, par exemple : Inès Dubois, cybersécurité, mardi", 400)
+        llm = "faux" if body.get("llm") == "faux" else "reel"
+        return _json(await dm.interpreter(_scn_demo(), texte, llm, ollama=OLLAMA))
+
+    async def demande_lancer(request: Request) -> Response:
+        from jurys_a2a import demande as dm
+
+        if etat.demande_en_cours() or etat.en_cours():
+            return _erreur("une démonstration est déjà en cours : attendez qu'elle se termine", 409)
+        try:
+            body = await request.json()
+        except Exception:  # noqa: BLE001
+            body = {}
+        archs = [a for a in body.get("archs", ["p2p", "orchestrateur"]) if a in ("p2p", "orchestrateur")]
+        if not archs:
+            return _erreur("choisissez pair-à-pair, orchestrateur ou les deux", 400)
+        scn = _scn_demo()
+        d = body.get("demande") or {}
+        demande = dm._completer(scn, d, str(d.get("texte", "")))  # revalide les valeurs envoyées par la page
+        llm = "faux" if body.get("llm") == "faux" else "reel"
+        out = []
+        horo = time.strftime("%Y%m%d_%H%M%S")
+        for arch in archs:
+            run_id = f"{horo}_{arch}_demande"
+            bus = Bus(run_id, etat.runs_dir / run_id)
+            run = {"run_id": run_id, "arch": arch, "llm": llm, "scenario": scn, "demande": demande, "bus": bus,
+                   "resultat": None, "erreur": None, "debut": time.time()}
+            etat.demandes[run_id] = run
+            run["tache"] = asyncio.create_task(_demander(run))
+            out.append({"arch": arch, "run_id": run_id})
+        return _json({"runs": out, "demande": demande})
 
     async def meta(request: Request) -> Response:
         return _json({"domaines": DOMAINES_LABEL, "jours": JOURS_LABEL, "expert_min": EXPERT_MIN, "archs": ARCHS})
@@ -426,6 +507,10 @@ def create_app(moteur: Any | None = None, runs_dir: Path | None = None, results_
 
     routes = [
         Route("/", index),
+        Route("/labo", labo),
+        Route("/api/demande/contexte", demande_contexte),
+        Route("/api/demande/interpreter", demande_interpreter, methods=["POST"]),
+        Route("/api/demande/lancer", demande_lancer, methods=["POST"]),
         Route("/api/meta", meta),
         Route("/api/sante", sante),
         Route("/api/scenarios", scenarios),

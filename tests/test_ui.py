@@ -68,10 +68,21 @@ def _lire_flux(c: TestClient, run_id: str) -> list[dict]:
 
 
 def test_pages_statiques(client: TestClient):
-    r = client.get("/")
+    r = client.get("/")  # la démo « demande de soutenance »
+    assert r.status_code == 200 and "Organiser une soutenance" in r.text
+    r = client.get("/labo")  # le mode expert
     assert r.status_code == 200 and "Labo" in r.text
-    for f in ("app.js", "style.css"):
+    for f in ("demo.js", "demo.css", "app.js", "style.css", "soutenance.js", "soutenance.css"):
         assert client.get(f"/static/{f}").status_code == 200
+
+
+def test_demande_api(client: TestClient):
+    ctx = client.get("/api/demande/contexte").json()
+    assert len(ctx["profs"]) == 8 and ctx["nb_soutenances"] == 9 and ctx["salles"]
+    d = client.post("/api/demande/interpreter", json={"texte": "Inès Dubois, cybersécurité, mardi", "llm": "faux"}).json()
+    assert d["etudiant"] == "Inès Dubois" and d["domaine"] == "cyber" and d["jour"] == "mar"
+    assert d["tuteur"] in {p["id"] for p in ctx["profs"]}
+    assert client.post("/api/demande/interpreter", json={"texte": "  "}).status_code == 400
 
 
 def test_meta_sante(client: TestClient):

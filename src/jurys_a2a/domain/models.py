@@ -95,6 +95,11 @@ class Soutenance(BaseModel):
     sujet: str
     domaine: str
     tuteur: str  # id de l'enseignant tuteur : il assiste à la soutenance mais ne peut pas être juré
+    jour: str | None = None  # jour imposé (soutenance demandée dans la démo) ; None = n'importe quel jour
+
+    def accepte(self, slot: str) -> bool:
+        """Le créneau respecte-t-il le jour imposé (s'il y en a un) ?"""
+        return self.jour is None or slot_jour(slot) == self.jour
 
 
 class Salle(BaseModel):

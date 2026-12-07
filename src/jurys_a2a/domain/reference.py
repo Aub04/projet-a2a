@@ -42,7 +42,7 @@ def solveur(scn: Scenario, limite_s: float = 20.0, base: Planning | None = None)
             continue
         tut = scn.prof(s.tuteur)
         for sl in scn.slots:
-            if sl in tut.indisponibilites:
+            if sl in tut.indisponibilites or not s.accepte(sl):
                 continue
             libres = [p for p in scn.profs if p.id != s.tuteur and sl not in p.indisponibilites]
             for a, b in itertools.combinations(libres, 2):

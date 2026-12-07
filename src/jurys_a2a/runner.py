@@ -77,6 +77,41 @@ def _cible(ev: Evenement) -> str:
     return {"prof_malade": ev.prof, "salle_fermee": "salles"}.get(ev.type) or ev.soutenance.tuteur
 
 
+async def demarrer_agents(ctx: Ctx, scn: Scenario, arch: str, transport: str, port_base: int,
+                          serveurs: Serveurs) -> None:
+    """Crée les agents de l'architecture, démarre leurs serveurs A2A (un port chacun) ou le transport en
+    mémoire, et les annonce sur le bus. Commun aux exécutions complètes et à la démo « demande »."""
+    bus = ctx.bus
+    noms = {p.id: p.nom for p in scn.profs} | {"orchestrateur": "Orchestrateur", "salles": "Service des salles",
+                                               "systeme": "Système"}
+    resume = fabrique_resume(noms)
+    agents: dict = {}
+    if arch in ("p2p", "orchestrateur"):
+        agents = {p.id: ProfAgent(p.id, ctx) for p in scn.profs}
+        agents["salles"] = SallesAgent(ctx)
+        if arch == "orchestrateur":
+            agents["orchestrateur"] = OrchestrateurAgent(ctx)
+        ids = (["orchestrateur"] if arch == "orchestrateur" else []) + ["salles"] + [p.id for p in scn.profs]
+        if transport == "http":
+            ports = {aid: port_base + i for i, aid in enumerate(ids)}
+            urls = {aid: f"http://{HOTE}:{port}" for aid, port in ports.items()}
+            apps = {}
+            for aid, port in ports.items():
+                desc = {"orchestrateur": "Responsable des soutenances : collecte, planifie, arbitre.",
+                        "salles": "Service des salles : réservations et fermetures."}.get(aid, f"Agent de {noms[aid]}, enseignant(e).")
+                comp = [("planifier_jurys", "Planification des jurys", "Négocie les jurys de soutenance (messages JSON).")]
+                apps[port] = application(carte(noms[aid], desc, urls[aid], comp), agents[aid].recevoir)
+            await serveurs.demarrer(apps)
+            ctx.transport = HttpTransport(bus, resume, urls)
+        else:
+            urls = {aid: "memoire" for aid in ids}
+            ctx.transport = MemoireTransport(bus, resume, {aid: a.recevoir for aid, a in agents.items()})
+        bus.emit("agents", agents=[{"id": aid, "nom": noms[aid], "url": urls[aid],
+                                    "role": aid if aid in ("orchestrateur", "salles") else "prof"} for aid in ids])
+    else:
+        bus.emit("agents", agents=[])
+
+
 async def executer(scn: Scenario, arch: str, llm_mode: str = "faux", bus: Bus | None = None, controle: Controle | None = None,
                    imprevus: str = "auto", graine: int = 42, transport: str = "http", port_base: int = 9100,
                    modele: str = "qwen3:8b", llm_cfg: LLMConfig | None = None, ecrire: bool = True) -> dict:
@@ -100,34 +135,7 @@ async def executer(scn: Scenario, arch: str, llm_mode: str = "faux", bus: Bus | 
         ctx.optimum = await _optimum(scn)
         resultat["optimum"] = dict(ctx.optimum)
 
-        noms = {p.id: p.nom for p in scn.profs} | {"orchestrateur": "Orchestrateur", "salles": "Service des salles",
-                                                   "systeme": "Système"}
-        resume = fabrique_resume(noms)
-        agents: dict = {}
-        if arch in ("p2p", "orchestrateur"):
-            agents = {p.id: ProfAgent(p.id, ctx) for p in scn.profs}
-            agents["salles"] = SallesAgent(ctx)
-            if arch == "orchestrateur":
-                agents["orchestrateur"] = OrchestrateurAgent(ctx)
-            ids = (["orchestrateur"] if arch == "orchestrateur" else []) + ["salles"] + [p.id for p in scn.profs]
-            if transport == "http":
-                ports = {aid: port_base + i for i, aid in enumerate(ids)}
-                urls = {aid: f"http://{HOTE}:{port}" for aid, port in ports.items()}
-                apps = {}
-                for aid, port in ports.items():
-                    desc = {"orchestrateur": "Responsable des soutenances : collecte, planifie, arbitre.",
-                            "salles": "Service des salles : réservations et fermetures."}.get(aid, f"Agent de {noms[aid]}, enseignant(e).")
-                    comp = [("planifier_jurys", "Planification des jurys", "Négocie les jurys de soutenance (messages JSON).")]
-                    apps[port] = application(carte(noms[aid], desc, urls[aid], comp), agents[aid].recevoir)
-                await serveurs.demarrer(apps)
-                ctx.transport = HttpTransport(bus, resume, urls)
-            else:
-                urls = {aid: "memoire" for aid in ids}
-                ctx.transport = MemoireTransport(bus, resume, {aid: a.recevoir for aid, a in agents.items()})
-            bus.emit("agents", agents=[{"id": aid, "nom": noms[aid], "url": urls[aid],
-                                        "role": aid if aid in ("orchestrateur", "salles") else "prof"} for aid in ids])
-        else:
-            bus.emit("agents", agents=[])
+        await demarrer_agents(ctx, scn, arch, transport, port_base, serveurs)
 
         # --- planification initiale ----------------------------------------------------------------------------
         bus.emit("phase", nom="planification initiale", detail=f"{len(scn.soutenances)} soutenances à organiser")

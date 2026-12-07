@@ -233,7 +233,7 @@ class ProfAgent:
         for tour in range(1, MAX_TOURS + 1):
             rep = await ctx.envoyer(self.id, "salles", "creneaux_libres", {"soutenance": s.id})
             async with self.verrou:
-                envisages = [sl for sl in rep["contenu"].get("creneaux", []) if self.libre(sl)]
+                envisages = [sl for sl in rep["contenu"].get("creneaux", []) if self.libre(sl) and s.accepte(sl)]
             if not envisages:
                 ctx.escalade(s.id, self.id, "le tuteur n'a plus aucun créneau libre avec une salle")
                 return False
@@ -595,11 +595,11 @@ class OrchestrateurAgent:
                     if b.slot == ax.slot and b.jury == ax.jury:
                         continue
                     if poser(b):
+                        ctx.bus.emit("phase", nom="réparation", detail=f"{xid} déplacée pour libérer la place de {sid}")
                         ctx.plan_retrait(xid, self.id, f"déplacée pour libérer la place de {sid}")
                         ctx.plan_ajout(b, self.id, f"réparation : déplacée pour placer {sid}")
                         ctx.plan_ajout(o, self.id, "réparation (vue globale)")
                         ctx.reparations += 1
-                        ctx.bus.emit("phase", nom="réparation", detail=f"{xid} déplacée pour libérer la place de {sid}")
                         return True
                 plan.retirer(sid)
             plan.ajouter(ax)
