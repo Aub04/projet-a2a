@@ -394,10 +394,10 @@ class Session {
       const vals = ok.map((a) => m.val(this.res[a]));
       const comparables = ok.length === 2 && ok.every((a) => this.res[a].placee) && vals.every((v) => v !== null) && Math.abs(vals[0] - vals[1]) > (m.ecart || 0);
       const meilleur = comparables ? (m.mieux === "bas" ? Math.min(...vals) : Math.max(...vals)) : null;
-      lignes.push(`<tr><td>${esc(m.titre)}<button type="button" class="info" data-aide="${m.cle}" aria-label="D’où vient ce chiffre ?">?</button></td>${ok.map((a, i) => `<td class="${meilleur !== null && vals[i] === meilleur ? "mieux" : ""}">${esc(m.fmt(this.res[a]))}</td>`).join("")}</tr>`);
+      lignes.push(`<tr><td>${esc(m.titre)}<button type="button" class="info" data-aide="${m.cle}" title="D’où vient ce chiffre ?">source</button></td>${ok.map((a, i) => `<td class="${meilleur !== null && vals[i] === meilleur ? "mieux" : ""}">${esc(m.fmt(this.res[a]))}</td>`).join("")}</tr>`);
     }
     const titre = ok.length === 2 ? "Ce que chaque architecture a dû faire" : `Ce que ${ok[0] === "p2p" ? "le pair-à-pair" : "l’orchestrateur"} a dû faire`;
-    const pied = ok.length === 2 ? "Le point vert signale la meilleure valeur. Une seule demande ne suffit pas pour conclure : nous avons aussi comparé les deux architectures sur des semaines complètes (voir le rapport)."
+    const pied = ok.length === 2 ? "En gras : la meilleure valeur. Une seule demande ne suffit pas pour conclure : nous avons aussi comparé les deux architectures sur des semaines complètes (voir le rapport)."
       : "Lancez « Comparer les deux » pour voir les mêmes mesures côte à côte.";
     b.innerHTML = `<h2>${esc(titre)}</h2><p class="phrase">${esc(this.phrase())}</p>
       <table><thead><tr><th></th>${tete}</tr></thead><tbody>${lignes.join("")}</tbody></table>

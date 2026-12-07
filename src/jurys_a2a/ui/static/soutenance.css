@@ -3,19 +3,19 @@
    Couleurs : le bleu (pair-à-pair) et l'orange (orchestrateur), plus deux accents seulement :
    vert (réussi) et rouge (alerte). Aucune icône Unicode : les repères sont des pastilles et des traits. */
 :root {
-  --sv-fond: #FAFAF8;
-  --sv-encre: #111827;
-  --sv-texte: #374151;
-  --sv-gris: #6B7280;
-  --sv-gris2: #A3A7AE;
-  --sv-ligne: #E7E5E0;
-  --sv-bord: #D8D5CE;
-  --sv-p2p: #2563EB;
-  --sv-orch: #C2620A;
-  --sv-ok: #15803D;
-  --sv-alerte: #B91C1C;
-  --sv-chat: #F3F2EE;
-  --sv-neutre: #E9EAED;
+  --sv-fond: #ffffff;
+  --sv-encre: #111111;
+  --sv-texte: #333333;
+  --sv-gris: #555555;
+  --sv-gris2: #8a8a8a;
+  --sv-ligne: #e3e3e3;
+  --sv-bord: #cccccc;
+  --sv-p2p: #0b5394;
+  --sv-orch: #38761d;
+  --sv-ok: #111111;
+  --sv-alerte: #a61c00;
+  --sv-chat: #f3f3f3;
+  --sv-neutre: #ececec;
 }
 
 /* ---------- page entière ---------- */
@@ -46,7 +46,7 @@ body.theme-clair .tabs button.active { background: transparent; color: var(--sv-
 .sv-btn:hover:not(:disabled) { border-color: var(--sv-encre); }
 .sv-btn:disabled { opacity: .4; cursor: not-allowed; }
 .sv-btn.primaire { background: var(--sv-encre); color: #FFFFFF; border-color: var(--sv-encre); }
-.sv-btn.primaire:hover:not(:disabled) { background: #263244; }
+.sv-btn.primaire:hover:not(:disabled) { background: #333333; }
 .sv-btn.imp.fait { opacity: .4; text-decoration: line-through; }
 .sv select { font: 17px var(--sans); color: var(--sv-encre); background: #FFFFFF; border: 1px solid var(--sv-bord); border-radius: 10px; padding: 6px 10px; min-width: 0; }
 .sv-seg { display: flex; border: 1px solid var(--sv-bord); border-radius: 10px; overflow: hidden; background: #FFFFFF; }
@@ -102,7 +102,7 @@ body.theme-clair .tabs button.active { background: transparent; color: var(--sv-
 .sv-n-sous { fill: var(--sv-alerte); font: 600 16px var(--sans); text-anchor: middle; paint-order: stroke; stroke: var(--sv-fond); stroke-width: 6px; pointer-events: none; }
 .sv-n.orchestrateur .sv-n-disc { stroke: var(--sv-orch); }
 .sv-n.orchestrateur .sv-n-ini { fill: var(--sv-orch); }
-.sv-n.salles .sv-n-disc { stroke: #C9CCD1; }
+.sv-n.salles .sv-n-disc { stroke: #cccccc; }
 .sv-n.salles .sv-n-ini { fill: var(--sv-gris); }
 .sv-n.salles .sv-n-nom { font-size: 16px; font-weight: 500; fill: var(--sv-gris); }
 .sv-n:hover .sv-n-disc { stroke-width: 4; }
@@ -111,6 +111,11 @@ body.theme-clair .tabs button.active { background: transparent; color: var(--sv-
 /* anneau en pointillés qui tourne : l'agent attend la réponse du modèle */
 .sv-n-halo { fill: none; stroke: var(--a); stroke-width: 2; stroke-dasharray: 3 5; opacity: 0; pointer-events: none; transition: opacity .2s; }
 .sv-n.pense .sv-n-halo { opacity: .9; animation: svTourne 2.4s linear infinite; }
+/* badge « IA » : visible seulement pendant que l'agent attend la réponse du modèle */
+.sv-n-pense { opacity: 0; transition: opacity .2s; pointer-events: none; }
+.sv-n.pense .sv-n-pense { opacity: 1; }
+.sv-n-pense circle { fill: var(--c, #111111); stroke: #ffffff; stroke-width: 2; }
+.sv-n-pense text { fill: #ffffff; font: 700 11px var(--sans); text-anchor: middle; dominant-baseline: central; }
 @keyframes svTourne { to { stroke-dashoffset: -32; } }
 .sv-n.malade .sv-n-disc { stroke: var(--sv-alerte); stroke-dasharray: 6 4; }
 .sv-n.estompe { opacity: .2; }
@@ -142,7 +147,7 @@ body.theme-clair .tabs button.active { background: transparent; color: var(--sv-
   width: 40px; height: 40px; border-radius: 50%; background: var(--sv-neutre); color: var(--sv-texte);
   display: inline-grid; place-items: center; font: 700 14px var(--sans); cursor: pointer; flex: none;
 }
-.sv-av.orchestrateur { background: #F8E7D6; color: #8A4507; }
+.sv-av.orchestrateur { background: #d9ead3; color: #274e13; }
 .sv-av.mini { width: 28px; height: 28px; font-size: 11px; }
 .sv-bulle { background: #FFFFFF; border-radius: 4px 18px 18px 18px; padding: 9px 16px 11px; min-width: 0; max-width: 94%; justify-self: start; box-shadow: 0 1px 1px rgba(17, 24, 39, .05); }
 .sv-bh { display: flex; align-items: baseline; gap: 10px; margin-bottom: 1px; }
@@ -165,7 +170,7 @@ body.theme-clair .tabs button.active { background: transparent; color: var(--sv-
 .sv-mb.att { color: var(--sv-gris); cursor: default; }
 
 /* décision du modèle : bulle « pensée », bordure en pointillés */
-.sv-bulle-llm { background: transparent; border: 1.5px dashed #C7C3BA; box-shadow: none; cursor: pointer; }
+.sv-bulle-llm { background: transparent; border: 1.5px dashed #bbbbbb; box-shadow: none; cursor: pointer; }
 .sv-pense-lbl { font-size: 15px; font-style: italic; color: var(--sv-gris); }
 .sv-motif { margin-top: 2px; font-size: 16px; font-style: italic; color: var(--sv-gris); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 .sv-tag { font-size: 14px; font-weight: 600; font-style: normal; color: var(--sv-gris); border: 1px solid var(--sv-bord); border-radius: 999px; padding: 0 8px; margin-left: 6px; white-space: nowrap; }
@@ -187,7 +192,7 @@ body.theme-clair .tabs button.active { background: transparent; color: var(--sv-
 
 /* séparateurs de phase : un trait fin de part et d'autre */
 .sv-sep { display: flex; align-items: center; gap: 14px; font-size: 16px; font-weight: 600; color: var(--sv-gris); margin: 6px 0; text-align: center; }
-.sv-sep::before, .sv-sep::after { content: ""; flex: 1; min-width: 24px; height: 1px; background: #DAD7CF; }
+.sv-sep::before, .sv-sep::after { content: ""; flex: 1; min-width: 24px; height: 1px; background: #d4d4d4; }
 .sv-sep > span { max-width: 82%; }
 .sv-sep.imprevu, .sv-sep.fin { color: var(--sv-encre); font-size: 17px; font-weight: 700; }
 .sv-sep.alerte { color: var(--sv-alerte); }
@@ -197,7 +202,7 @@ body.theme-clair .tabs button.active { background: transparent; color: var(--sv-
 .sv-vit { display: inline-flex; align-items: center; gap: 8px; font-size: 16px; color: var(--sv-gris); }
 .sv-vit select { font-size: 16px; border-radius: 999px; padding: 6px 10px; }
 .sv-prog { flex: 1; display: flex; align-items: center; gap: 14px; min-width: 240px; padding-left: 8px; }
-.sv-barre { flex: 1; height: 6px; background: #E5E2DA; border-radius: 99px; position: relative; cursor: pointer; }
+.sv-barre { flex: 1; height: 6px; background: #e3e3e3; border-radius: 99px; position: relative; cursor: pointer; }
 .sv-barre::before { content: ""; position: absolute; left: 0; right: 0; top: -9px; bottom: -9px; } /* zone de clic plus haute */
 .sv-barre i { position: absolute; left: 0; top: 0; bottom: 0; width: 0; background: var(--sv-encre); border-radius: 99px; }
 .sv-barre b { position: absolute; inset: 0; pointer-events: none; }
@@ -219,16 +224,16 @@ body.theme-clair .tabs button.active { background: transparent; color: var(--sv-
 .sv-panneau-corps h4 { font-size: 18px; margin: 22px 0 6px; }
 .sv-panneau-corps p { margin: 6px 0; }
 .sv-panneau-corps ul, .sv-panneau-corps ol { margin: 6px 0; padding-left: 24px; }
-.sv-panneau-corps code, .sv-panneau-h code { font: 16px var(--mono); background: #F3F2EE; color: #3A2A10; padding: 0 6px; border-radius: 6px; }
+.sv-panneau-corps code, .sv-panneau-h code { font: 16px var(--mono); background: #f3f3f3; color: #111111; padding: 0 6px; border-radius: 6px; }
 .sv-panneau-corps details { margin-top: 14px; }
 .sv-panneau-corps summary { cursor: pointer; color: var(--sv-gris); }
 .sv-lead { font-size: 20px; font-weight: 650; line-height: 1.4; margin-top: 14px !important; }
 .sv-kv { display: flex; flex-wrap: wrap; gap: 4px 20px; font-size: 17px; color: var(--sv-gris); margin: 8px 0; }
 .sv-kv b { color: var(--sv-encre); margin-right: 6px; }
-.sv-pre { margin: 4px 0; white-space: pre-wrap; word-break: break-word; font: 15px/1.45 var(--mono); background: #F7F6F3; color: #1D2A3C; border-radius: 8px; padding: 10px 12px; max-height: 360px; overflow: auto; }
+.sv-pre { margin: 4px 0; white-space: pre-wrap; word-break: break-word; font: 15px/1.45 var(--mono); background: #f5f5f5; color: #111111; border-radius: 8px; padding: 10px 12px; max-height: 360px; overflow: auto; }
 .sv-lien { color: var(--sv-p2p); cursor: pointer; text-decoration: underline; text-underline-offset: 2px; }
 .sv-alerte { color: var(--sv-alerte); font-weight: 600; }
-.sv-dire { margin-top: 22px; background: #F3F2EE; border-left: 4px solid var(--sv-encre); border-radius: 10px; padding: 12px 16px; }
+.sv-dire { margin-top: 22px; background: #f3f3f3; border-left: 4px solid var(--sv-encre); border-radius: 10px; padding: 12px 16px; }
 .sv-dire > b { display: block; margin-bottom: 2px; }
 .sv-table { width: 100%; border-collapse: collapse; font-size: 16px; margin: 6px 0; }
 .sv-table th, .sv-table td { text-align: left; padding: 5px 8px; border-bottom: 1px solid var(--sv-ligne); vertical-align: top; }
@@ -236,7 +241,7 @@ body.theme-clair .tabs button.active { background: transparent; color: var(--sv-
 .sv-table td.n, .sv-table th.n { text-align: right; font-variant-numeric: tabular-nums; }
 .sv-table tr.total td { font-weight: 750; border-top: 2px solid var(--sv-encre); }
 .sv-table tr[data-plan] { cursor: pointer; }
-.sv-table tr[data-plan]:hover { background: #F7F6F3; }
+.sv-table tr[data-plan]:hover { background: #f5f5f5; }
 .sv-code li { margin-bottom: 4px; }
 .sv-deux { display: grid; grid-template-columns: 1fr 1fr; gap: 16px; }
 .sv-decs li { margin-bottom: 3px; }
@@ -260,3 +265,8 @@ body.theme-clair .tabs button.active { background: transparent; color: var(--sv-
   .sv-chat { gap: 10px; }
   .sv-btn { padding: 7px 14px; }
 }
+
+/* Partout (vue Soutenance et mode expert) : pas d'angles arrondis, pas d'ombres. */
+*, *::before, *::after { border-radius: 0 !important; box-shadow: none !important; text-shadow: none !important; }
+.tabs button.active { border-bottom: 2px solid currentColor; }
+.btn.primary, .btn.danger.confirm { color: #ffffff; }

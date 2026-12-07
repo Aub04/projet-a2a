@@ -64,31 +64,31 @@ const META = {
   jours: { lun: 'lundi', mar: 'mardi', mer: 'mercredi', jeu: 'jeudi', ven: 'vendredi' },
   expert_min: 4,
 };
-const COULEUR_DOMAINE = { ia: '#f472b6', data: '#38bdf8', cyber: '#f87171', reseaux: '#fbbf24', web: '#34d399',
-  embarque: '#fb923c', logiciel: '#a78bfa', systemes: '#22d3ee' };
+const COULEUR_DOMAINE = { ia: '#a64d79', data: '#0b5394', cyber: '#a61c00', reseaux: '#bf9000', web: '#38761d',
+  embarque: '#783f04', logiciel: '#674ea7', systemes: '#134f5c' };
 const ARCH_LABEL = { p2p: 'Pair-à-pair', orchestrateur: 'Orchestrateur', glouton: 'Glouton (sans IA)', solveur: 'Solveur exact (sans IA)' };
 const DECISION_LABEL = { candidature: 'Candidater à un jury', choix_jury: 'Choisir le binôme du jury',
   revue_planning: 'Relire sa partie du planning', planifier: 'Construire le planning' };
 const SPLIT_LABEL = { demo: 'Démo (vitrine)', dev: 'Mise au point (dev)', test: 'Test (figés, campagne)' };
 
 const FAMILLES = [
-  { id: 'appel', label: 'Appels et candidatures', hex: '#38bdf8',
+  { id: 'appel', label: 'Appels et candidatures', hex: '#0b5394',
     desc: 'Un tuteur cherche des jurés et les collègues se proposent ; ou l\'orchestrateur collecte les informations.',
     types: ['appel_candidatures', 'candidature', 'declin', 'demande_infos', 'infos', 'creneaux_libres'] },
-  { id: 'accord', label: 'Attributions et accords', hex: '#34d399',
+  { id: 'accord', label: 'Attributions et accords', hex: '#38761d',
     desc: 'Un jury est attribué et confirmé, ou le planning final est envoyé.',
     types: ['attribution', 'acceptation', 'planning_final', 'ack'] },
-  { id: 'refus', label: 'Refus et annulations', hex: '#f87171',
+  { id: 'refus', label: 'Refus et annulations', hex: '#a61c00',
     desc: 'Un juré refuse (pris entre-temps), une attribution est annulée, un enseignant se désiste.',
     types: ['refus', 'annulation', 'desistement', 'erreur'] },
-  { id: 'prop', label: 'Propositions et avis', hex: '#a78bfa',
+  { id: 'prop', label: 'Propositions et avis', hex: '#674ea7',
     desc: 'L\'orchestrateur propose une partie du planning ; l\'agent accepte ou objecte.',
     types: ['proposition', 'avis', 'signalement_imprevu'] },
-  { id: 'salles', label: 'Service des salles', hex: '#fbbf24',
+  { id: 'salles', label: 'Service des salles', hex: '#bf9000',
     desc: 'Réservation et libération des salles.',
     types: ['reservation_salle', 'salle_reservee', 'salle_indisponible', 'liberation_salle', 'salle_annulee',
       'salles_libres', 'etat_salles', 'salles_etat', 'reservation_lot', 'salles_reservees'] },
-  { id: 'systeme', label: 'Système', hex: '#94a3b8',
+  { id: 'systeme', label: 'Système', hex: '#888888',
     desc: 'Messages de l\'horloge de la simulation et annonces d\'imprévus (non comptés dans le coût).',
     types: ['imprevu', 'demarrer'] },
 ];
@@ -340,7 +340,7 @@ class Arena {
       let u = (now - p.t0) / p.dur;
       if (u >= 1) {
         p.el.remove();
-        if (p.b.disc && p.b.disc.animate) p.b.disc.animate([{ stroke: p.hex, strokeWidth: 5 }, { stroke: '#2d4066', strokeWidth: 2 }], { duration: 380 });
+        if (p.b.disc && p.b.disc.animate) p.b.disc.animate([{ stroke: p.hex, strokeWidth: 5 }, { stroke: '#b7b7b7', strokeWidth: 2 }], { duration: 380 });
         continue;
       }
       u = u < 0.5 ? 2 * u * u : 1 - ((-2 * u + 2) ** 2) / 2;
@@ -948,7 +948,7 @@ const Drawer = {
         else h += '<div class="c" title="libre"></div>';
       }
     }
-    return `${h}</div><div class="cal-leg"><span><i style="background:#165a40"></i>juré</span><span><i style="background:#1d4f7a"></i>tuteur (assiste)</span><span><i style="background:#2a3140"></i>indisponible</span><span><i style="background:#13233d"></i>libre</span></div>`;
+    return `${h}</div><div class="cal-leg"><span><i style="background:#93c47d"></i>juré</span><span><i style="background:#9fc5e8"></i>tuteur (assiste)</span><span><i style="background:#d9d9d9"></i>indisponible</span><span><i style="background:#f3f3f3"></i>libre</span></div>`;
   },
   decision(d, ouvert) {
     const tags = `${d.reflexion_activee ? '<span class="tagt">réflexion</span>' : ''}${d.repli ? ' <span class="tagr">repli</span>' : ''}${d.relances ? ` <span class="tagr">${d.relances} relance(s)</span>` : ''}`;

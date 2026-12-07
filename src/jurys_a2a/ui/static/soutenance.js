@@ -15,8 +15,8 @@
   'use strict';
 
   /* ================================ constantes ================================ */
-  const COUL = { p2p: '#2F6FE4', orchestrateur: '#C46A0A', salles: '#6B7280', systeme: '#8A8F98' };
-  const PALETTE = ['#2F6FE4', '#0E8A7E', '#7A4FD6', '#C0398A', '#3E7B27', '#8B5E34', '#4659A8', '#0B7FA8', '#557A95', '#6B4E9B'];
+  const COUL = { p2p: '#0b5394', orchestrateur: '#38761d', salles: '#555555', systeme: '#888888' };
+  const PALETTE = ['#0b5394', '#134f5c', '#674ea7', '#a64d79', '#38761d', '#783f04', '#1c4587', '#45818e', '#666666', '#351c75'];
   const ARCH_NOM = { p2p: 'Pair-à-pair', orchestrateur: 'Orchestrateur' };
   const CIVILITES = ['Mme', 'M.', 'Mlle', 'Dr', 'Pr'];
 
