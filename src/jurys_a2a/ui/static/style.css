@@ -359,7 +359,10 @@ ol.clean li { margin-bottom: 4px; }
 .flow { display: flex; align-items: stretch; gap: 6px; flex-wrap: wrap; margin: 6px 0; }
 .flow .step { flex: 1 1 150px; border-radius: 10px; padding: 9px 11px; background: var(--bg2); border: 1px solid var(--line); border-top: 3px solid var(--accent); font-size: 13px; color: #c9d6ea; }
 .flow .step b { display: block; color: var(--text); margin-bottom: 3px; }
-.flow .arrow { align-self: center; color: var(--dim); font-size: 20px; }
+/* flèche dessinée en CSS (trait + pointe), sans caractère Unicode */
+.flow .arrow { align-self: center; position: relative; width: 18px; height: 2px; background: var(--dim); flex: none; }
+.flow .arrow::after { content: ""; position: absolute; right: -1px; top: -4px; width: 8px; height: 8px; border-top: 2px solid var(--dim); border-right: 2px solid var(--dim); transform: rotate(45deg); }
+.ico-fleche { display: inline-block; vertical-align: -2px; color: var(--dim); }
 .flow.mini .step { flex: 1 1 120px; text-align: center; font-weight: 650; }
 .flow .step.code { border-top-color: var(--ok); }
 .flow .step.llm { border-top-color: var(--c-llm); }

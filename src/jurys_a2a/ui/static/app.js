@@ -13,6 +13,8 @@ const $ = (s, r = document) => r.querySelector(s);
 const $$ = (s, r = document) => [...r.querySelectorAll(s)];
 const esc = (s) => String(s ?? '').replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
 const SVGNS = 'http://www.w3.org/2000/svg';
+// petite flèche au trait (remplace le caractère « → » : aucune icône Unicode dans l'interface)
+const FLECHE = '<svg class="ico-fleche" viewBox="0 0 16 16" width="14" height="14" aria-hidden="true"><path d="M2 8h11M9 4l4 4-4 4" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"/></svg>';
 
 function nf(x, d = 0) {
   if (x === null || x === undefined || Number.isNaN(Number(x))) return 'n/d';
@@ -412,8 +414,8 @@ class GrillePlanning {
     el.className = `scard${anim ? ' neuf' : ''}`;
     el.style.borderLeftColor = COULEUR_DOMAINE[s.domaine] || 'var(--accent)';
     el.innerHTML = `<div class="l1">${esc(s.id)} · ${esc(s.etudiant)}<span class="dom">${esc(META.domaines[s.domaine] || s.domaine)}</span></div>`
-      + `<div class="l2">⚖ ${a.jury.map((p) => esc(nom(p))).join(' · ')}</div>`
-      + `<div class="l2">🎓 tuteur : ${esc(nom(s.tuteur))}</div>`;
+      + `<div class="l2">Jury : ${a.jury.map((p) => esc(nom(p))).join(' · ')}</div>`
+      + `<div class="l2">Tuteur : ${esc(nom(s.tuteur))}</div>`;
     el.title = s.sujet || '';
     el.addEventListener('click', () => this.detail(a.soutenance));
     td.appendChild(el);
@@ -516,25 +518,25 @@ class Journal {
     const ev = e.ev;
     const t = `${nf(ev.t, 1)}`;
     const v = this.view;
-    if (e.kind === 'phase') return `<div class="jphase" data-i="${e.i}">▸ ${esc(ev.nom)}${ev.detail ? ` · <span style="font-weight:400">${esc(ev.detail)}</span>` : ''}</div>`;
-    if (e.kind === 'imprevu') return `<div class="jimp" data-i="${e.i}">⚠ Imprévu (${t} s) : ${esc(ev.evenement.description || ev.evenement.type)}</div>`;
-    if (e.kind === 'erreur') return `<div class="jerr" data-i="${e.i}">✖ ${esc(ev.message || ev.detail || 'erreur')}</div>`;
+    if (e.kind === 'phase') return `<div class="jphase" data-i="${e.i}">${esc(ev.nom)}${ev.detail ? ` · <span style="font-weight:400">${esc(ev.detail)}</span>` : ''}</div>`;
+    if (e.kind === 'imprevu') return `<div class="jimp" data-i="${e.i}">Imprévu (${t} s) : ${esc(ev.evenement.description || ev.evenement.type)}</div>`;
+    if (e.kind === 'erreur') return `<div class="jerr" data-i="${e.i}">Erreur : ${esc(ev.message || ev.detail || 'erreur')}</div>`;
     if (e.kind === 'llm') {
       const tag = ev.repli ? ' <span class="tagr">repli</span>' : '';
       return `<div class="je jllm" data-i="${e.i}"><span class="t">${t}</span><span class="d" style="background:var(--c-llm)"></span>`
         + `<div><span class="who"><b>${esc(nomCourt(v.nomAgent(ev.agent)))}</b> décide</span><span class="ty">${esc(ev.decision)}</span>${tag}</div>`
-        + `<div class="tx">🧠 ${esc(DECISION_LABEL[ev.decision] || ev.decision)} en ${nf(ev.duree_s, 1)} s${ev.reflexion_activee ? ' (avec réflexion)' : ''}${resumeReponse(ev)}</div></div>`;
+        + `<div class="tx">LLM : ${esc(DECISION_LABEL[ev.decision] || ev.decision)} en ${nf(ev.duree_s, 1)} s${ev.reflexion_activee ? ' (avec réflexion)' : ''}${resumeReponse(ev)}</div></div>`;
     }
     if (e.kind === 'plan') {
       const a = ev.affectation;
       const ajout = ev.action === 'ajout';
       return `<div class="je" data-i="${e.i}"><span class="t">${t}</span><span class="d" style="background:${ajout ? 'var(--ok)' : 'var(--bad)'}"></span>`
         + `<div><span class="who"><b>Planning</b></span><span class="ty">${ajout ? 'ajout' : 'retrait'}</span></div>`
-        + `<div class="tx">${ajout ? '📌' : '✂'} ${esc(a.soutenance)} ${ajout ? 'placée' : 'retirée'} : ${esc(slotLabel(a.slot))}, ${esc(v.nomSalle(a.salle))}, jury ${a.jury.map((p) => esc(nomCourt(v.nomAgent(p)))).join(' + ')}${ev.raison ? ` <span class="hint">(${esc(ev.raison)})</span>` : ''}</div></div>`;
+        + `<div class="tx">${esc(a.soutenance)} ${ajout ? 'placée' : 'retirée'} : ${esc(slotLabel(a.slot))}, ${esc(v.nomSalle(a.salle))}, jury ${a.jury.map((p) => esc(nomCourt(v.nomAgent(p)))).join(' + ')}${ev.raison ? ` <span class="hint">(${esc(ev.raison)})</span>` : ''}</div></div>`;
     }
     const fam = famille(ev.type);
     return `<div class="je${ev.reponse_a ? ' rep' : ''}" data-i="${e.i}"><span class="t">${t}</span><span class="d" style="background:${fam.hex}"></span>`
-      + `<div><span class="who"><b>${esc(nomCourt(v.nomAgent(ev.de)))}</b> → <b>${esc(nomCourt(v.nomAgent(ev.a)))}</b></span><span class="ty" style="color:${fam.hex}">${esc(ev.type)}</span>${ev.compte === false ? ' <span class="hint">(système)</span>' : ''}</div>`
+      + `<div><span class="who"><b>${esc(nomCourt(v.nomAgent(ev.de)))}</b> ${FLECHE} <b>${esc(nomCourt(v.nomAgent(ev.a)))}</b></span><span class="ty" style="color:${fam.hex}">${esc(ev.type)}</span>${ev.compte === false ? ' <span class="hint">(système)</span>' : ''}</div>`
       + `<div class="tx">${esc(ev.resume || ev.type)}</div></div>`;
   }
 
@@ -564,7 +566,7 @@ class Journal {
     else if (e.kind === 'phase') titre = `Phase : ${ev.nom}`;
     else if (e.kind === 'imprevu') titre = 'Imprévu';
     const intro = e.kind === 'message'
-      ? `<p><b>${esc(this.view.nomAgent(ev.de))}</b> → <b>${esc(this.view.nomAgent(ev.a))}</b> à ${nf(ev.t, 2)} s. ${ev.compte === false ? 'Message du système (non compté dans le coût).' : 'Message A2A compté dans le coût de coordination.'}</p><p>${esc(ev.resume || '')}</p><div class="lbl hint">Contenu JSON transporté dans le message A2A (DataPart) :</div>`
+      ? `<p><b>${esc(this.view.nomAgent(ev.de))}</b> ${FLECHE} <b>${esc(this.view.nomAgent(ev.a))}</b> à ${nf(ev.t, 2)} s. ${ev.compte === false ? 'Message du système (non compté dans le coût).' : 'Message A2A compté dans le coût de coordination.'}</p><p>${esc(ev.resume || '')}</p><div class="lbl hint">Contenu JSON transporté dans le message A2A (DataPart) :</div>`
       : '';
     showModal(titre, intro + jsonPre(e.kind === 'message' ? ev.contenu : ev));
   }
@@ -1081,7 +1083,7 @@ const Direct = {
     $('#btn-pause').addEventListener('click', () => {
       if (!this.player) return;
       const joue = this.player.pause();
-      $('#btn-pause').textContent = joue ? '⏸ Pause' : '▶ Reprendre';
+      $('#btn-pause').textContent = joue ? 'Pause' : 'Reprendre';
     });
     $('#sel-vitesse').addEventListener('change', () => { if (this.player) this.player.setVitesse(Number($('#sel-vitesse').value)); });
     setInterval(() => { if (this.etat === 'run' || this.etat === 'wait') this.view.mesures.majTemps(this.view.horloge()); }, 250);
@@ -1110,6 +1112,7 @@ const Direct = {
       const r = await api('/api/runs', { method: 'POST', body: JSON.stringify(corps) });
       toast(`Exécution lancée (${ARCH_LABEL[corps.arch]}).`, 'ok');
       this.attacher(r.run_id);
+      if (window.Soutenance && (corps.arch === 'p2p' || corps.arch === 'orchestrateur')) window.Soutenance.suivre(r.run_id); // l'onglet Soutenance suit aussi
     } catch (e) {
       $('#btn-lancer').disabled = false;
       toast(e.message, 'err');
@@ -1193,13 +1196,12 @@ const Direct = {
     const evs = (scn && scn.evenements) || [];
     const profs = (scn && scn.profs) || [];
     const jours = (scn && scn.jours) || [];
-    const icone = { prof_malade: '🤒', salle_fermee: '🚪', soutenance_ajoutee: '➕' };
     bar.innerHTML = `<span class="lbl" data-tip="Déclenchez un imprévu : le système l'annonce à l'agent concerné et l'architecture doit réparer le planning. Les imprévus sont traités après la planification initiale.">Imprévus</span>`
-      + evs.map((e) => `<button class="btn small imp" data-ev="${esc(e.id)}" data-tip="${esc(e.description)}">${icone[e.type] || '⚠'} ${esc(this.court(e, scn))}</button>`).join('')
+      + evs.map((e) => `<button class="btn small imp" data-ev="${esc(e.id)}" data-tip="${esc(e.description)}">${esc(this.court(e, scn))}</button>`).join('')
       + `<span class="malade-form" data-tip="Imprévu libre : choisissez un enseignant et un jour.">
           <select id="imp-prof">${profs.map((p) => `<option value="${esc(p.id)}">${esc(nomCourt(p.nom))}</option>`).join('')}</select>
           <select id="imp-jour">${jours.map((j) => `<option value="${esc(j)}">${esc(META.jours[j] || j)}</option>`).join('')}</select>
-          <button class="btn small imp" id="imp-malade">🤒 malade</button></span>`;
+          <button class="btn small imp" id="imp-malade">malade</button></span>`;
     $$('button[data-ev]', bar).forEach((b) => b.addEventListener('click', () => this.imprevu({ evenement_id: b.dataset.ev }, b)));
     const bm = $('#imp-malade');
     if (bm) bm.addEventListener('click', () => this.imprevu({ type: 'prof_malade', prof: $('#imp-prof').value, jour: $('#imp-jour').value }));
@@ -1237,12 +1239,12 @@ const Direct = {
   async arreter(btn) {
     if (!btn.classList.contains('confirm')) {
       btn.classList.add('confirm');
-      btn.textContent = '■ Confirmer ?';
-      setTimeout(() => { btn.classList.remove('confirm'); btn.textContent = '■ Arrêter'; }, 3000);
+      btn.textContent = 'Confirmer ?';
+      setTimeout(() => { btn.classList.remove('confirm'); btn.textContent = 'Arrêter'; }, 3000);
       return;
     }
     btn.classList.remove('confirm');
-    btn.textContent = '■ Arrêter';
+    btn.textContent = 'Arrêter';
     try {
       this.arrete = true;
       await api(`/api/runs/${encodeURIComponent(this.runId)}/arreter`, { method: 'POST' });
@@ -1262,7 +1264,7 @@ const Direct = {
     this.view.reset();
     $('#imprevus-bar').innerHTML = '';
     this.setEtat('replay', `Rejoue l'exécution <b>${esc(id)}</b> à la vitesse ×${$('#sel-vitesse').value}`);
-    $('#btn-pause').textContent = '⏸ Pause';
+    $('#btn-pause').textContent = 'Pause';
     this.player = new Player([{ events: evs, view: this.view }], Number($('#sel-vitesse').value), {
       onFin: () => { this.setEtat('done', `<b>Replay terminé</b> : ${esc(id)}`); this.player = null; },
     });
@@ -1289,7 +1291,7 @@ const Comparer = {
     $('#btn-cmp-lancer').addEventListener('click', () => this.lancer());
     $('#btn-cmp-pause').addEventListener('click', () => {
       if (!this.player) return;
-      $('#btn-cmp-pause').textContent = this.player.pause() ? '⏸ Pause' : '▶ Reprendre';
+      $('#btn-cmp-pause').textContent = this.player.pause() ? 'Pause' : 'Reprendre';
     });
     $('#btn-cmp-final').addEventListener('click', () => this.tableau());
     $('#sel-cmp-vitesse').addEventListener('change', () => { if (this.player) this.player.setVitesse(Number($('#sel-cmp-vitesse').value)); });
@@ -1316,7 +1318,7 @@ const Comparer = {
     $('#cmp-title-b').innerHTML = `B · ${titre(tb, b)}`;
     $('#cmp-table').classList.add('hidden');
     $('#btn-cmp-pause').disabled = false;
-    $('#btn-cmp-pause').textContent = '⏸ Pause';
+    $('#btn-cmp-pause').textContent = 'Pause';
     $('#btn-cmp-final').disabled = false;
     this.va.enCours = true;
     this.vb.enCours = true;

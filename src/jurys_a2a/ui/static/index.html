@@ -5,9 +5,10 @@
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Labo A2A · Jurys de soutenance</title>
 <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Ccircle cx='32' cy='32' r='30' fill='%230e1726'/%3E%3Ccircle cx='18' cy='22' r='7' fill='%2338bdf8'/%3E%3Ccircle cx='46' cy='22' r='7' fill='%2334d399'/%3E%3Ccircle cx='32' cy='46' r='7' fill='%23a78bfa'/%3E%3C/svg%3E">
-<link rel="stylesheet" href="/static/style.css">
+<link rel="stylesheet" href="/static/style.css?v=0812">
+<link rel="stylesheet" href="/static/soutenance.css?v=0812">
 </head>
-<body>
+<body class="theme-clair">
 <header class="topbar">
   <div class="brand">
     <div class="logo"><span></span><span></span><span></span></div>
@@ -17,7 +18,8 @@
     </div>
   </div>
   <nav class="tabs" id="tabs">
-    <button data-tab="direct" class="active">Direct</button>
+    <button data-tab="soutenance" class="active">Soutenance</button>
+    <button data-tab="direct">Mode expert</button>
     <button data-tab="comparer">Comparer</button>
     <button data-tab="campagne">Campagne</button>
     <button data-tab="comprendre">Comprendre</button>
@@ -29,8 +31,75 @@
 </header>
 
 <main>
+<!-- ============================== SOUTENANCE ============================== -->
+<!-- Vue épurée pour le vidéoprojecteur : graphe des agents à gauche, conversation à droite (soutenance.js). -->
+<section id="tab-soutenance" class="tab active">
+  <div class="sv">
+    <div class="sv-bandeau">
+      <div class="sv-titre"><b id="sv-arch" class="sv-arch">…</b><span id="sv-scn" class="sv-scn"></span><span id="sv-mode" class="sv-mode"></span></div>
+      <div class="sv-source">
+        <button id="sv-changer" class="sv-btn">Changer</button>
+        <div id="sv-pop" class="sv-pop hidden">
+          <h3>Revoir une exécution enregistrée</h3>
+          <select id="sv-runs" aria-label="Exécution enregistrée"></select>
+          <hr>
+          <h3>Nouvelle exécution en direct</h3>
+          <label for="sv-pop-scn">Scénario</label>
+          <select id="sv-pop-scn"></select>
+          <label>Architecture</label>
+          <div class="sv-seg" id="sv-pop-arch"><button data-arch="p2p" class="on">Pair-à-pair</button><button data-arch="orchestrateur">Orchestrateur</button></div>
+          <label for="sv-pop-llm">Modèle</label>
+          <select id="sv-pop-llm"><option value="reel">qwen3:8b, le vrai modèle (3 à 8 minutes)</option><option value="faux">Faux LLM (quelques secondes)</option></select>
+          <p class="sv-petit">Les imprévus se déclenchent avec les boutons du bas, une fois la planification initiale terminée.</p>
+          <button id="sv-lancer" class="sv-btn primaire">Lancer en direct</button>
+        </div>
+      </div>
+    </div>
+
+    <div class="sv-chiffres" id="sv-chiffres"></div>
+
+    <div class="sv-corps">
+      <div class="sv-graphe-carte">
+        <svg id="sv-graphe" class="sv-graphe" aria-label="Les agents : celui qui parle se colore"></svg>
+      </div>
+      <div class="sv-chat-carte">
+        <div class="sv-chat-h">
+          <label for="sv-suivre">Suivre :</label>
+          <select id="sv-suivre"></select>
+          <span class="grow"></span>
+          <label class="sv-case" title="Échanges avec le service des salles et messages du système"><input type="checkbox" id="sv-notes"> échanges techniques</label>
+        </div>
+        <div class="sv-contexte hidden" id="sv-contexte"></div>
+        <div class="sv-chat" id="sv-chat"></div>
+        <button class="sv-bas hidden" id="sv-bas">Nouveaux messages</button>
+      </div>
+    </div>
+
+    <div class="sv-controles">
+      <div class="sv-lecture" id="sv-lecture">
+        <button id="sv-play" class="sv-btn primaire">Lecture</button>
+        <button id="sv-etape" class="sv-btn" title="Raccourci : flèche droite">Étape suivante</button>
+        <label class="sv-vit">Vitesse <select id="sv-vitesse"><option value="1">×1</option><option value="2">×2</option><option value="5" selected>×5</option><option value="20">×20</option></select></label>
+        <div class="sv-prog" id="sv-prog"><div class="sv-barre" title="Cliquer pour aller à ce moment"><i></i><b></b></div><span id="sv-temps"></span></div>
+      </div>
+      <div class="sv-live hidden" id="sv-live">
+        <span class="sv-live-lbl">Imprévus :</span>
+        <div id="sv-imprevus" class="sv-imprevus"></div>
+        <span class="grow"></span>
+        <button id="sv-terminer" class="sv-btn">Terminer</button>
+        <button id="sv-revoir" class="sv-btn primaire hidden">Revoir depuis le début</button>
+      </div>
+    </div>
+  </div>
+
+  <aside id="sv-panneau" class="sv-panneau" aria-label="Détail">
+    <div class="sv-panneau-h"><h3 id="sv-panneau-titre"></h3><button id="sv-panneau-fermer" class="sv-btn">Fermer</button></div>
+    <div id="sv-panneau-corps" class="sv-panneau-corps"></div>
+  </aside>
+</section>
+
 <!-- ============================== DIRECT ============================== -->
-<section id="tab-direct" class="tab active">
+<section id="tab-direct" class="tab">
   <div class="launchbar">
     <div class="field grow2">
       <label>Scénario <i class="tip" data-tip="La session de soutenances à organiser. « démo » = la vitrine ; « dev » = mise au point ; « test » = scénarios figés de la campagne de mesures.">?</i></label>
@@ -60,7 +129,7 @@
         <option value="aucun">Aucun</option>
       </select>
     </div>
-    <button id="btn-lancer" class="btn primary">▶ Lancer</button>
+    <button id="btn-lancer" class="btn primary">Lancer</button>
     <div class="vsep"></div>
     <div class="field grow1">
       <label>Plan B : rejouer <i class="tip" data-tip="Rejoue une exécution déjà enregistrée, exactement comme en direct. À utiliser si le direct est trop lent ou plante pendant la démo.">?</i></label>
@@ -73,7 +142,7 @@
         <option value="10">×10</option><option value="20">×20</option>
       </select>
     </div>
-    <button id="btn-rejouer" class="btn">⟲ Rejouer</button>
+    <button id="btn-rejouer" class="btn">Rejouer</button>
   </div>
 
   <div class="runbar">
@@ -81,9 +150,9 @@
     <span id="run-phase" class="phase-txt">Choisissez un scénario et une architecture, puis lancez.</span>
     <span class="grow"></span>
     <div id="imprevus-bar" class="imprevus-bar"></div>
-    <button id="btn-pause" class="btn small hidden">⏸ Pause</button>
-    <button id="btn-terminer" class="btn small hidden" data-tip="Termine l'exécution : plus d'imprévus, on garde le planning actuel.">✔ Terminer</button>
-    <button id="btn-arreter" class="btn small danger hidden" data-tip="Interrompt l'exécution immédiatement (cliquer deux fois).">■ Arrêter</button>
+    <button id="btn-pause" class="btn small hidden">Pause</button>
+    <button id="btn-terminer" class="btn small hidden" data-tip="Termine l'exécution : plus d'imprévus, on garde le planning actuel.">Terminer</button>
+    <button id="btn-arreter" class="btn small danger hidden" data-tip="Interrompt l'exécution immédiatement (cliquer deux fois).">Arrêter</button>
   </div>
 
   <div id="view-direct"></div>
@@ -101,8 +170,8 @@
         <option value="10">×10</option><option value="20">×20</option><option value="50">×50</option>
       </select>
     </div>
-    <button id="btn-cmp-lancer" class="btn primary">▶ Duel</button>
-    <button id="btn-cmp-pause" class="btn" disabled>⏸ Pause</button>
+    <button id="btn-cmp-lancer" class="btn primary">Duel</button>
+    <button id="btn-cmp-pause" class="btn" disabled>Pause</button>
     <button id="btn-cmp-final" class="btn" disabled>Résultat final</button>
     <span class="hint">Choisissez par exemple un pair-à-pair et un orchestrateur sur le même scénario : les deux exécutions sont rejouées en même temps, sur la même horloge.</span>
   </div>
@@ -117,7 +186,7 @@
 <!-- ============================== CAMPAGNE ============================== -->
 <section id="tab-campagne" class="tab">
   <div class="panel">
-    <div class="panel-h"><h2>Campagne de mesures</h2><button id="btn-camp-maj" class="btn small">↻ Actualiser</button></div>
+    <div class="panel-h"><h2>Campagne de mesures</h2><button id="btn-camp-maj" class="btn small">Actualiser</button></div>
     <p class="explain">La campagne lance automatiquement les deux architectures (et les deux références sans IA) sur les scénarios de test figés, plusieurs fois, pour obtenir des chiffres fiables. Elle tourne la nuit ; cette page montre son avancement et ses résultats.</p>
     <div id="camp-contenu"></div>
   </div>
@@ -169,8 +238,8 @@
       <p>Un petit modèle (qwen3:8b, en local sur le GPU) se trompe facilement en comptant. Avant chaque décision, le code calcule les <b>options faisables</b> pour l'agent (ses créneaux libres, ses jurys restants…). Le LLM <b>choisit, argumente et négocie</b> parmi ces options : il ne peut pas proposer l'impossible.</p>
       <p>La réflexion du modèle (« thinking ») n'est activée que pour les décisions complexes : relire un planning complet et construire un planning. Les décisions simples restent rapides.</p>
       <div class="flow mini">
-        <div class="step code">Code : options faisables</div><div class="arrow">→</div>
-        <div class="step llm">LLM : choix + motif</div><div class="arrow">→</div>
+        <div class="step code">Code : options faisables</div><div class="arrow" aria-hidden="true"></div>
+        <div class="step llm">LLM : choix + motif</div><div class="arrow" aria-hidden="true"></div>
         <div class="step code">Code : vérification</div>
       </div>
     </div>
@@ -178,10 +247,10 @@
     <div class="panel learn-card wide">
       <h2>Pair-à-pair : le Contract Net <small>personne ne commande</small></h2>
       <div class="flow">
-        <div class="step c-appel"><b>1. Appel</b>Le tuteur de l'étudiant demande à ses collègues : « qui peut juger cette soutenance ? »</div><div class="arrow">→</div>
-        <div class="step c-appel"><b>2. Candidatures</b>Chaque agent regarde ses créneaux possibles et se propose (ou décline), en classant ses préférences.</div><div class="arrow">→</div>
-        <div class="step c-salles"><b>3. Salle</b>Le tuteur réserve une salle auprès du service des salles.</div><div class="arrow">→</div>
-        <div class="step c-accord"><b>4. Attribution</b>Il choisit le binôme et l'attribue ; chaque juré confirme…</div><div class="arrow">→</div>
+        <div class="step c-appel"><b>1. Appel</b>Le tuteur de l'étudiant demande à ses collègues : « qui peut juger cette soutenance ? »</div><div class="arrow" aria-hidden="true"></div>
+        <div class="step c-appel"><b>2. Candidatures</b>Chaque agent regarde ses créneaux possibles et se propose (ou décline), en classant ses préférences.</div><div class="arrow" aria-hidden="true"></div>
+        <div class="step c-salles"><b>3. Salle</b>Le tuteur réserve une salle auprès du service des salles.</div><div class="arrow" aria-hidden="true"></div>
+        <div class="step c-accord"><b>4. Attribution</b>Il choisit le binôme et l'attribue ; chaque juré confirme…</div><div class="arrow" aria-hidden="true"></div>
         <div class="step c-refus"><b>5. Conflits</b>… ou refuse s'il a été pris entre-temps par un autre tuteur : on relance.</div>
       </div>
       <p class="explain">Tous les tuteurs négocient <b>en même temps</b> : les conflits sont réels. Chaque agent ne révèle que les créneaux qu'il propose.</p>
@@ -190,10 +259,10 @@
     <div class="panel learn-card wide">
       <h2>Orchestrateur <small>un agent central coordonne</small></h2>
       <div class="flow">
-        <div class="step c-appel"><b>1. Collecte</b>L'orchestrateur demande à chaque agent ses disponibilités, expertises et préférences.</div><div class="arrow">→</div>
-        <div class="step c-prop"><b>2. Planning</b>Il construit tout le planning ; le code lui signale les conflits et il corrige.</div><div class="arrow">→</div>
-        <div class="step c-prop"><b>3. Relecture</b>Chaque agent relit sa partie : il accepte ou objecte avec un motif.</div><div class="arrow">→</div>
-        <div class="step c-prop"><b>4. Révision</b>L'orchestrateur tient compte des objections, dans la limite de quelques tours.</div><div class="arrow">→</div>
+        <div class="step c-appel"><b>1. Collecte</b>L'orchestrateur demande à chaque agent ses disponibilités, expertises et préférences.</div><div class="arrow" aria-hidden="true"></div>
+        <div class="step c-prop"><b>2. Planning</b>Il construit tout le planning ; le code lui signale les conflits et il corrige.</div><div class="arrow" aria-hidden="true"></div>
+        <div class="step c-prop"><b>3. Relecture</b>Chaque agent relit sa partie : il accepte ou objecte avec un motif.</div><div class="arrow" aria-hidden="true"></div>
+        <div class="step c-prop"><b>4. Révision</b>L'orchestrateur tient compte des objections, dans la limite de quelques tours.</div><div class="arrow" aria-hidden="true"></div>
         <div class="step c-accord"><b>5. Final</b>Il envoie le planning définitif à tout le monde.</div>
       </div>
       <p class="explain">Plus simple à suivre et souvent plus économe en messages, mais tout repose sur un seul agent, qui doit tout savoir.</p>
@@ -225,20 +294,21 @@
 
 <!-- panneau latéral d'un agent -->
 <aside id="drawer" class="drawer" aria-hidden="true">
-  <div class="drawer-h"><div id="drawer-titre"></div><button id="drawer-fermer" class="btn small">✕</button></div>
+  <div class="drawer-h"><div id="drawer-titre"></div><button id="drawer-fermer" class="btn small">Fermer</button></div>
   <div id="drawer-corps" class="drawer-corps"></div>
 </aside>
 
 <!-- fenêtre de détail -->
 <div id="modal" class="modal hidden">
   <div class="modal-box">
-    <div class="modal-h"><h3 id="modal-titre"></h3><button id="modal-fermer" class="btn small">✕</button></div>
+    <div class="modal-h"><h3 id="modal-titre"></h3><button id="modal-fermer" class="btn small">Fermer</button></div>
     <div id="modal-corps" class="modal-corps"></div>
   </div>
 </div>
 
 <div id="toasts"></div>
 <div id="tooltip" class="tooltip hidden"></div>
-<script src="/static/app.js"></script>
+<script src="/static/app.js?v=0812"></script>
+<script src="/static/soutenance.js?v=0812"></script>
 </body>
 </html>
