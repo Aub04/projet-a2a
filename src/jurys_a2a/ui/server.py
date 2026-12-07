@@ -9,7 +9,8 @@ domain/confidentiel.py). Le scénario « vitrine » reste disponible pour compar
 
 On tape une demande (étudiant, sujet, jour) ; le serveur la comprend (`demande.interpreter`), puis lance le
 pair-à-pair, l'orchestrateur ou les deux (`demande.demander`). La page suit chaque architecture en direct par
-Server-Sent Events. Une seule démonstration à la fois : il n'y a qu'un GPU pour le modèle.
+Server-Sent Events. Une seule démonstration à la fois : il n'y a qu'un GPU pour le modèle. Le bouton « Arrêter »
+de la page annule la négociation en cours (`/api/demande/arreter`) : les agents s'arrêtent et le modèle est libéré.
 """
 
 from __future__ import annotations
@@ -133,6 +134,19 @@ def create_app(runs_dir: Path | None = None, transport: str = "http", scenario_i
             reference = {"erreur": f"{type(e).__name__}: {e}"}
         return _json({"runs": out, "demande": demande, "reference": reference})
 
+    async def arreter(request: Request) -> Response:
+        """Annule la démonstration en cours et attend que les agents soient vraiment arrêtés (ports et GPU libérés)."""
+        taches = [r["tache"] for r in demandes.values() if not r["tache"].done()]
+        for t in taches:
+            t.cancel()
+        if taches:
+            await asyncio.wait(taches, timeout=20)
+        for r in demandes.values():  # annulée avant même d'avoir démarré : on ferme son flux nous-mêmes
+            if not r["bus"].closed:
+                r["bus"].emit("phase", nom="arrêt", detail="arrêtée par l'utilisateur")
+                r["bus"].close()
+        return _json({"arretees": len(taches)})
+
     async def flux(request: Request) -> Response:
         """Événements d'une architecture, en direct. `?depuis=n` reprend après une coupure sans rejouer le début."""
         run = demandes.get(request.path_params["rid"])
@@ -180,6 +194,7 @@ def create_app(runs_dir: Path | None = None, transport: str = "http", scenario_i
         Route("/api/demande/contexte", contexte),
         Route("/api/demande/interpreter", interpreter, methods=["POST"]),
         Route("/api/demande/lancer", lancer, methods=["POST"]),
+        Route("/api/demande/arreter", arreter, methods=["POST"]),
         Route("/api/demande/{rid}/flux", flux),
         Mount("/static", app=StaticFiles(directory=STATIC), name="static"),
     ]

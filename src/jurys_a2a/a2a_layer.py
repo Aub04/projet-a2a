@@ -166,7 +166,8 @@ class Serveurs:
 
     async def demarrer(self, apps: dict[int, Starlette], delai: float = 20) -> None:
         for port, app in apps.items():
-            s = uvicorn.Server(uvicorn.Config(app, host=HOTE, port=port, log_level="warning", lifespan="off"))
+            s = uvicorn.Server(uvicorn.Config(app, host=HOTE, port=port, log_level="warning", lifespan="off",
+                                              timeout_graceful_shutdown=2))  # arrêt : 2 s puis on coupe
             s.install_signal_handlers = lambda: None  # type: ignore[method-assign]
             self.serveurs.append(s)
             self.taches.append(asyncio.create_task(s.serve()))

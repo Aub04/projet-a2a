@@ -13,6 +13,7 @@ structurée, avec le modèle (format JSON imposé) ou, à défaut, avec des règ
 
 from __future__ import annotations
 
+import asyncio
 import json
 import re
 import time
@@ -370,12 +371,18 @@ async def demander(scn: Scenario, arch: str, demande: dict, llm_mode: str = "ree
         bus.emit("phase", nom="terminé", detail=(f"{s.etudiant} : {rd['creneau']}, {salle}" if a
                                                   else f"{s.etudiant} : aucune solution trouvée, signalée à un humain"))
         resultat["par_type"] = dict(bus.par_type)
+    except asyncio.CancelledError:  # bouton « Arrêter » de la page
+        resultat["erreur"] = "arrêtée par l'utilisateur"
+        bus.emit("phase", nom="arrêt", detail=resultat["erreur"])
+        raise
     except Exception as e:  # noqa: BLE001
         resultat["erreur"] = f"{type(e).__name__}: {e}"
         bus.emit("phase", nom="erreur", detail=resultat["erreur"])
         raise
     finally:
         resultat["duree_s"] = round(time.perf_counter() - t0, 2)
+        for t in list(ctx.taches):  # après un arrêt : les agents cessent d'attendre le modèle
+            t.cancel()
         bus.emit("run_end", resultat={k: v for k, v in resultat.items() if k != "par_type"})
         if ctx.transport:
             await ctx.transport.fermer()

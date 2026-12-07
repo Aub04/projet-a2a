@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Jurys A2A · Démonstration</title>
-<link rel="stylesheet" href="/static/demo.css?v=0712n">
+<link rel="stylesheet" href="/static/demo.css?v=0712s">
 </head>
 <body>
 
@@ -30,11 +30,18 @@
         <button type="submit" id="envoyer">Organiser</button>
       </div>
       <div class="exemples" id="exemples"></div>
-      <div class="segments" role="radiogroup" aria-label="Architecture">
-        <button type="button" role="radio" data-archs="p2p,orchestrateur" aria-checked="true">Comparer les deux</button>
-        <button type="button" role="radio" data-archs="p2p" aria-checked="false">Pair-à-pair</button>
-        <button type="button" role="radio" data-archs="orchestrateur" aria-checked="false">Orchestrateur</button>
+      <div class="reglages">
+        <div class="segments" id="choix-archs" role="radiogroup" aria-label="Architecture">
+          <button type="button" role="radio" data-archs="p2p,orchestrateur" aria-checked="true">Comparer les deux</button>
+          <button type="button" role="radio" data-archs="p2p" aria-checked="false">Pair-à-pair</button>
+          <button type="button" role="radio" data-archs="orchestrateur" aria-checked="false">Orchestrateur</button>
+        </div>
+        <div class="segments" id="choix-llm" role="radiogroup" aria-label="Modèle d’IA">
+          <button type="button" role="radio" data-llm="reel" aria-checked="true" title="Le vrai modèle d’IA, sur la carte graphique de ce PC">LLM vrai</button>
+          <button type="button" role="radio" data-llm="faux" aria-checked="false" title="Sans modèle : des réponses écrites dans le code, instantanées (pour tester)">LLM faux</button>
+        </div>
       </div>
+      <button type="button" class="arret" id="arreter" hidden>Arrêter</button>
       <p class="contexte" id="contexte"></p>
     </form>
   </section>
@@ -95,6 +102,6 @@
   <div id="aide-corps"></div>
 </aside>
 
-<script src="/static/demo.js?v=0712n"></script>
+<script src="/static/demo.js?v=0712s"></script>
 </body>
 </html>

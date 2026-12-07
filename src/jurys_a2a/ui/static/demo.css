@@ -57,7 +57,8 @@ main { max-width: 1100px; margin: 0 auto; padding: 0 24px 80px; }
 .exemple + .exemple::before { content: " · "; display: inline-block; white-space: pre; color: var(--gris-clair); text-decoration: none; }
 .exemple:hover { color: var(--p2p); }
 
-.segments { display: inline-flex; margin-top: 20px; border: 1px solid var(--texte); }
+.reglages { display: flex; flex-wrap: wrap; gap: 12px 16px; margin-top: 20px; }
+.segments { display: inline-flex; border: 1px solid var(--texte); }
 .segments button { border: 0; background: var(--fond); padding: 6px 16px; font-size: 15px; }
 .segments button + button { border-left: 1px solid var(--texte); }
 .segments button[aria-checked="true"] { background: var(--texte); color: #fff; }
@@ -69,7 +70,12 @@ body.actif .hero { padding: 20px 0 0; }
 body.actif .surtitre, body.actif .hero h1, body.actif .intro, body.actif .exemples, body.actif .contexte, body.actif .question { display: none; }
 body.actif .demande { margin-top: 0; display: flex; gap: 16px; align-items: stretch; max-width: none; }
 body.actif .champ { flex: 1; }
-body.actif .segments { margin-top: 0; }
+body.actif .reglages { margin-top: 0; flex-wrap: nowrap; }
+
+/* arrêter la négociation en cours */
+.arret { flex: none; border: 1px solid var(--rouge); background: var(--fond); color: var(--rouge); padding: 0 18px; font-weight: 700; }
+.arret:hover { background: var(--rouge); color: #fff; }
+.arret:disabled { border-color: #999; color: #999; background: var(--fond); cursor: default; }
 
 /* --- résultats -------------------------------------------------------------------------------------------------- */
 .resultats { margin-top: 14px; }
@@ -171,6 +177,8 @@ body.actif .segments { margin-top: 0; }
 @media (max-width: 900px) {
   .deux { grid-template-columns: 1fr; }
   body.actif .demande { flex-direction: column; }
+  body.actif .reglages { flex-wrap: wrap; }
+  .arret { padding: 8px 18px; }
 }
 @media (max-height: 800px) {
   .hero { padding-top: 28px; }

@@ -3,10 +3,11 @@
    On tape une demande (étudiant, sujet, jour) ; le serveur la comprend (modèle ou règles), puis lance une ou deux
    architectures. Chaque architecture envoie ses événements en direct (Server-Sent Events) : on les traduit en un fil
    de quelques phrases, puis en un résultat, et toutes les mesures sont réunies dans un seul tableau à la fin.
-   Ajouter ?llm=faux à l'adresse pour essayer sans le modèle (réponses du code, instantanées). */
+   Le choix « LLM faux » (ou ?llm=faux dans l'adresse) essaie sans le modèle : réponses du code, instantanées.
+   « Arrêter » annule la négociation en cours côté serveur. */
 
 const $ = (s, r = document) => r.querySelector(s);
-const LLM = new URLSearchParams(location.search).get("llm") === "faux" ? "faux" : "reel";
+let llm = new URLSearchParams(location.search).get("llm") === "faux" ? "faux" : "reel";
 
 const ARCH = {
   p2p: { titre: "Pair-à-pair", desc: "Le tuteur négocie lui-même avec ses collègues." },
@@ -19,6 +20,7 @@ const JOURS = { lun: "lundi", mar: "mardi", mer: "mercredi", jeu: "jeudi", ven: 
 let contexte = null;
 let archs = ["p2p", "orchestrateur"];
 let session = null;
+let essai = 0; // numéro de la demande en cours : une demande arrêtée ne doit plus rien lancer ni afficher
 
 // --- petits outils ---------------------------------------------------------------------------------------------
 const esc = (t) => String(t ?? "").replace(/[&<>"']/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
@@ -341,6 +343,15 @@ class Carte {
   }
 
   fermer() { this.fini = true; clearInterval(this.minuteur); this.es?.close(); }
+
+  arreter() {
+    if (this.fini || this.res) return;
+    this.fermer();
+    this.$issue.className = "issue ko";
+    this.$issue.innerHTML = `<p class="label">Arrêtée</p><p class="jury">Négociation arrêtée avant la fin, à votre demande.</p>`;
+    this.statut(this.debut ? `Arrêtée après ${Math.round((Date.now() - this.debut) / 1000)} s` : "Arrêtée", "echec");
+    session?.resultat(this.arch, null); // si l'autre architecture a fini, son tableau de mesures s'affiche quand même
+  }
 }
 
 // --- une demande : une ou deux cartes, puis le bilan --------------------------------------------------------------
@@ -393,7 +404,7 @@ class Session {
 
   resultat(arch, r) {
     this.res[arch] = r;
-    if (this.archs.every((a) => a in this.res)) this.bilan();
+    if (this.archs.every((a) => a in this.res)) { $("#arreter").hidden = true; this.bilan(); }
   }
 
   bilan() {
@@ -471,6 +482,7 @@ class Session {
   }
 
   fermer() { this.cartes.forEach((c) => c.fermer()); }
+  arreter() { this.cartes.forEach((c) => c.arreter()); }
 }
 
 // --- feuilles latérales -------------------------------------------------------------------------------------------
@@ -501,12 +513,36 @@ function verrouiller(oui) {
   document.querySelectorAll(".segments button").forEach((b) => { b.disabled = oui; });
 }
 
+async function arreter() {
+  essai += 1; // la demande en cours ne lancera plus rien
+  $("#arreter").disabled = true;
+  $("#arreter").textContent = "Arrêt…";
+  session?.arreter();
+  try { await post("/api/demande/arreter", {}); } catch { /* serveur injoignable : rien à arrêter */ }
+  $("#arreter").hidden = true;
+  if (!session) $("#compris").innerHTML = "Demande arrêtée.";
+  $("#actions").hidden = false;
+}
+
+function choisirLLM(valeur) {
+  llm = valeur === "faux" ? "faux" : "reel";
+  document.querySelectorAll("#choix-llm button").forEach((x) => x.setAttribute("aria-checked", String(x.dataset.llm === llm)));
+  const url = new URL(location.href); // garde le choix si on recharge la page
+  if (llm === "faux") url.searchParams.set("llm", "faux"); else url.searchParams.delete("llm");
+  history.replaceState(null, "", url);
+}
+
 async function soumettre(texte) {
   texte = texte.trim();
   if (!texte) return;
   session?.fermer();
+  session = null;
+  const moi = ++essai;
   verrouiller(true);
   document.body.classList.add("actif");
+  $("#arreter").hidden = false;
+  $("#arreter").disabled = false;
+  $("#arreter").textContent = "Arrêter";
   $("#resultats").hidden = false;
   $("#bilan").hidden = true;
   $("#actions").hidden = true;
@@ -514,23 +550,29 @@ async function soumettre(texte) {
   $("#compris").innerHTML = "Lecture de la demande…";
   window.scrollTo({ top: 0 });
   try {
-    const d = await post("/api/demande/interpreter", { texte, llm: LLM });
+    const d = await post("/api/demande/interpreter", { texte, llm });
+    if (moi !== essai) return; // arrêtée pendant la lecture de la demande
     if (d.erreur) throw new Error(d.erreur);
     const morceaux = [`<strong>${esc(d.etudiant)}</strong>`, esc(`« ${d.sujet} »`), esc(majuscule(d.domaine_label)),
       esc(majuscule(d.jour_label)), esc(`tuteur : ${court(d.tuteur_nom)}`)];
     $("#compris").innerHTML = `${morceaux.join('<span class="sep">·</span>')}${d.remarques?.length ? `<span class="remarque">${esc(d.remarques.join(" ; "))}</span>` : ""}`;
-    const r = await post("/api/demande/lancer", { demande: d, archs, llm: LLM });
+    const r = await post("/api/demande/lancer", { demande: d, archs, llm });
+    if (moi !== essai) { post("/api/demande/arreter", {}); return; } // arrêtée pendant le lancement
     if (r.erreur) throw new Error(r.erreur);
     session = new Session(r.demande, r.runs, r.reference);
   } catch (e) {
+    if (moi !== essai) return;
     $("#compris").innerHTML = `<span style="color:var(--rouge)">${esc(e.message || e)}</span>`;
+    $("#arreter").hidden = true;
     $("#actions").hidden = false;
   }
 }
 
 function nouvelle() {
+  essai += 1;
   session?.fermer();
   session = null;
+  $("#arreter").hidden = true;
   document.body.classList.remove("actif");
   $("#resultats").hidden = true;
   verrouiller(false);
@@ -549,10 +591,13 @@ async function init() {
     if (b) { $("#texte").value = b.textContent; soumettre(b.textContent); }
   });
   $("#form").addEventListener("submit", (e) => { e.preventDefault(); soumettre($("#texte").value); });
-  document.querySelectorAll(".segments button").forEach((b) => b.addEventListener("click", () => {
-    document.querySelectorAll(".segments button").forEach((x) => x.setAttribute("aria-checked", String(x === b)));
+  document.querySelectorAll("#choix-archs button").forEach((b) => b.addEventListener("click", () => {
+    document.querySelectorAll("#choix-archs button").forEach((x) => x.setAttribute("aria-checked", String(x === b)));
     archs = b.dataset.archs.split(",");
   }));
+  document.querySelectorAll("#choix-llm button").forEach((b) => b.addEventListener("click", () => choisirLLM(b.dataset.llm)));
+  choisirLLM(llm);
+  $("#arreter").addEventListener("click", arreter);
   $("#nouvelle").addEventListener("click", nouvelle);
   $("#ouvrir-equipe").addEventListener("click", () => ouvrir("#equipe"));
   $("#voile").addEventListener("click", fermerFeuilles);
@@ -563,7 +608,10 @@ async function init() {
     $("#contexte").textContent = `Cette semaine : ${contexte.nb_soutenances} soutenances déjà prévues, ${contexte.profs.length} enseignants, ${contexte.salles.length} salles, du lundi au mercredi.`;
     remplirEquipe();
     if (contexte.exemples?.length) afficherExemples(contexte.exemples);
-    if (contexte.modele) $("#modele").textContent = contexte.modele;
+    if (contexte.modele) {
+      $("#modele").textContent = contexte.modele;
+      $('#choix-llm [data-llm="reel"]').title = `Le vrai modèle d’IA (${contexte.modele}), sur la carte graphique de ce PC`;
+    }
     if (contexte.notes) $("#intro").textContent += " Certains ont aussi confié à leur agent des informations privées, absentes de l’agenda officiel.";
   } catch { /* la page reste utilisable sans le contexte */ }
   $("#texte").focus();

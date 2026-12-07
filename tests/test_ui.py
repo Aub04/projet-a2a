@@ -73,3 +73,15 @@ def test_lancer_et_suivre(client: TestClient):
         # reprise après coupure : on ne renvoie que ce qui manque
         reprise = client.get(f"/api/demande/{x['run_id']}/flux?depuis={len(evs) - 1}").text
         assert reprise.count("data:") == 1
+
+
+def test_arreter(client: TestClient):
+    """Le bouton « Arrêter » : la démonstration s'interrompt, son flux se termine, et on peut en relancer une."""
+    assert client.post("/api/demande/arreter").json() == {"arretees": 0}  # rien en cours : sans effet
+    d = client.post("/api/demande/interpreter", json={"texte": "Yanis Morel, cybersécurité, lundi", "llm": "faux"}).json()
+    r = client.post("/api/demande/lancer", json={"demande": d, "archs": ["p2p", "orchestrateur"], "llm": "faux"})
+    assert r.status_code == 200, r.text
+    assert client.post("/api/demande/arreter").status_code == 200
+    for x in r.json()["runs"]:
+        assert _lire_flux(client, x["run_id"])[-1]["kind"] == "fin_flux"
+    assert client.post("/api/demande/lancer", json={"demande": d, "archs": ["p2p"], "llm": "faux"}).status_code == 200
