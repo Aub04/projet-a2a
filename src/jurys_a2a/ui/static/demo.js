@@ -2,7 +2,7 @@
 /* Démonstration « demande de soutenance ».
    On tape une demande (étudiant, sujet, jour) ; le serveur la comprend (modèle ou règles), puis lance une ou deux
    architectures. Chaque architecture envoie ses événements en direct (Server-Sent Events) : on les traduit en un fil
-   de quelques phrases, puis en un résultat, et toutes les mesures sont réunies dans un seul tableau à la fin.
+   de quelques phrases, puis en un résultat ; à la fin, un tableau de bord réunit les mesures importantes.
    Le choix « LLM faux » (ou ?llm=faux dans l'adresse) essaie sans le modèle : réponses du code, instantanées.
    « Arrêter » annule la négociation en cours côté serveur. */
 
@@ -332,7 +332,7 @@ class Carte {
     this.$issue.className = "issue ko";
     this.$issue.innerHTML = `<p class="label">Erreur</p><p class="jury">${esc(msg)}</p>`;
     this.statut("Interrompu", "echec");
-    session?.resultat(this.arch, null);
+    session?.resultat(this.arch, null, "erreur");
   }
 
   terminer() {
@@ -350,44 +350,60 @@ class Carte {
     this.$issue.className = "issue ko";
     this.$issue.innerHTML = `<p class="label">Arrêtée</p><p class="jury">Négociation arrêtée avant la fin, à votre demande.</p>`;
     this.statut(this.debut ? `Arrêtée après ${Math.round((Date.now() - this.debut) / 1000)} s` : "Arrêtée", "echec");
-    session?.resultat(this.arch, null); // si l'autre architecture a fini, son tableau de mesures s'affiche quand même
+    session?.resultat(this.arch, null, "arretee"); // si l'autre architecture a fini, ses mesures s'affichent quand même
   }
 }
 
-// --- une demande : une ou deux cartes, puis le bilan --------------------------------------------------------------
+// --- une demande : une ou deux cartes, puis le tableau de bord -------------------------------------------------------
+const NOM = { p2p: "le pair-à-pair", orchestrateur: "l’orchestrateur" };
+const fois = (x) => nombre(Math.round(x * 10) / 10);
+const pluriel = (n, mot) => `${nombre(n)} ${mot}${n > 1 ? "s" : ""}`;
+
+// Toutes les mesures (tableau complet). « tuile » : celles qui ont leur case dans le tableau de bord ;
+// « gagne » : la phrase sous la case quand une architecture fait mieux (x = combien de fois mieux, Infinity si zéro).
 const MESURES = [
   { cle: "duree_s", titre: "Durée de la négociation", fmt: (r) => `${nombre(r.duree_s)} s`, val: (r) => r.duree_s, mieux: "bas", ecart: 1,
+    tuile: "barres", gagne: (a, x) => `<b>${ARCH[a].titre}</b> ${x >= 1.5 && x !== Infinity ? `${fois(x)} fois plus rapide` : "plus rapide"}.`,
     aide: ["Temps écoulé entre l’arrivée de la demande et la fin de la négociation, mesuré par le programme.",
       "La préparation de la semaine (quelques secondes, sans le modèle) n’est pas comptée. Le modèle d’IA tourne sur ce PC : chaque décision prend quelques secondes.",
       "src/jurys_a2a/demande.py"] },
   { cle: "messages", titre: "Messages échangés entre agents", fmt: (r) => nombre(r.messages), val: (r) => r.messages, mieux: "bas",
+    tuile: "barres", gagne: (a, x) => `<b>${ARCH[a].titre}</b> : ${x >= 1.5 && x !== Infinity ? `${fois(x)} fois moins de messages` : "un peu moins de messages"}.`,
     aide: ["Chaque requête ou réponse A2A entre deux agents compte pour un message : ce sont de vrais messages JSON-RPC envoyés au serveur de l’agent destinataire.",
       "Les messages qui pilotent la démonstration (démarrer, transmettre la demande au tuteur) ne sont pas comptés.",
       "src/jurys_a2a/bus.py"] },
-  { cle: "notes", titre: "Notes privées respectées",
-    fmt: (r) => (!r.placee ? "—" : r.notes_violees?.length ? `non (${r.notes_violees.length} ignorée${r.notes_violees.length > 1 ? "s" : ""})` : r.notes_en_jeu ? "oui" : "aucune en jeu"),
-    val: (r) => (r.placee && r.notes_en_jeu ? -(r.notes_violees?.length || 0) : null), mieux: "haut",
-    aide: ["Certains enseignants ont confié à leur seul agent des informations absentes de l’agenda officiel : un conflit d’intérêts, une absence non déclarée, un créneau qu’ils peuvent libérer en dernier recours. Ni l’orchestrateur ni un solveur ne les voient.",
-      "Le programme vérifie après coup, avec la version codée de ces notes (cachée aux agents), si le jury retenu en ignore une. Un solveur qui n’a que l’agenda officiel ne peut pas les respecter, sauf par hasard.",
-      "src/jurys_a2a/domain/notes.py (fonction violations_notes)"] },
-  { cle: "appels_llm", titre: "Décisions prises par l’IA", fmt: (r) => nombre(r.appels_llm), val: (r) => r.appels_llm, mieux: "bas",
-    aide: ["Nombre d’appels au modèle d’IA (celui de config.toml) : se porter candidat, choisir un jury, planifier, relire une proposition, se libérer en dernier recours.",
-      "Le code calcule d’abord les options possibles ; il n’interroge pas l’IA quand il n’y a pas de choix à faire.",
-      "src/jurys_a2a/llm.py"] },
-  { cle: "infos_privees", titre: "Informations privées partagées", fmt: (r) => nombre(r.infos_privees), val: (r) => r.infos_privees, mieux: "bas",
+  { cle: "infos_privees", titre: "Informations privées dévoilées", fmt: (r) => nombre(r.infos_privees), val: (r) => r.infos_privees, mieux: "bas",
+    tuile: "barres", gagne: (a, x) => (x === Infinity
+      ? `<b>${ARCH[a].titre}</b> : aucune pendant la demande${a === "orchestrateur" ? ", car il a déjà reçu l’agenda de tous" : ""}.`
+      : `<b>${ARCH[a].titre}</b> : ${x >= 1.5 ? `${fois(x)} fois moins` : "un peu moins"}${a === "orchestrateur" ? ", car il a déjà reçu l’agenda de tous pendant la préparation" : ""}.`),
     aide: ["Chaque créneau libre ou préférence qu’un agent envoie à un autre agent, compté une fois par destinataire.",
       "En pair-à-pair, le tuteur et les candidats dévoilent leurs créneaux à leurs collègues. L’orchestrateur, lui, a collecté les agendas de tous une fois pour la semaine pendant la préparation : la demande ne lui en coûte presque plus, mais il sait tout sur tout le monde.",
       "src/jurys_a2a/bus.py (fonction reveler)"] },
   { cle: "prefs", titre: "Préférences des jurés respectées",
     fmt: (r) => (!r.placee ? "—" : r.preferences_total ? `${r.preferences_respectees} / ${r.preferences_total}` : "aucune en jeu"),
-    val: (r) => (r.preferences_total ? r.preferences_respectees / r.preferences_total : null), mieux: "haut",
+    val: (r) => (r.placee && r.preferences_total ? r.preferences_respectees / r.preferences_total : null), mieux: "haut",
+    tuile: "ratio", gagne: (a) => `<b>${ARCH[a].titre}</b> : préférences mieux respectées.`,
+    egal: (v) => (v === 1 ? "Les deux respectent toutes les préférences." : "Égalité."),
     aide: ["Pour chacun des deux jurés, ses préférences mesurables (plutôt le matin, une demi-journée à éviter, un nombre maximal de jurys par jour, regrouper ses jurys) vérifiées sur le créneau retenu.",
       "Ces préférences sont privées : chaque enseignant ne les confie qu’à son propre agent.",
       "src/jurys_a2a/demande.py (fonction preferences_jure)"] },
+  { cle: "notes", titre: "Notes privées respectées",
+    fmt: (r) => (!r.placee ? "—" : r.notes_violees?.length ? `non (${r.notes_violees.length} ignorée${r.notes_violees.length > 1 ? "s" : ""})` : r.notes_en_jeu ? "oui" : "aucune en jeu"),
+    val: (r) => (r.placee && r.notes_en_jeu ? -(r.notes_violees?.length || 0) : null), mieux: "haut",
+    tuile: "notes", gagne: (a) => `<b>${ARCH[a].titre}</b> respecte mieux les notes privées.`,
+    egal: (v) => (v === 0 ? "Les deux respectent toutes les notes privées." : "Égalité."),
+    aide: ["Certains enseignants ont confié à leur seul agent des informations absentes de l’agenda officiel : un conflit d’intérêts, une absence non déclarée, un créneau qu’ils peuvent libérer en dernier recours. Ni l’orchestrateur ni un solveur ne les voient.",
+      "Le programme vérifie après coup, avec la version codée de ces notes (cachée aux agents), si le jury retenu en ignore une. Un solveur qui n’a que l’agenda officiel ne peut pas les respecter, sauf par hasard.",
+      "src/jurys_a2a/domain/notes.py (fonction violations_notes)"] },
   { cle: "deplacees", titre: "Autres soutenances déplacées", fmt: (r) => nombre(r.deplacees.length), val: (r) => r.deplacees.length, mieux: "bas",
+    tuile: "barres", gagne: (a, x) => (x === Infinity ? `<b>${ARCH[a].titre}</b> ne déplace personne.` : `<b>${ARCH[a].titre}</b> en déplace moins.`),
     aide: ["Soutenances déjà prévues dont le créneau ou le jury a changé pour faire de la place à la nouvelle.",
       "Seul l’orchestrateur, qui voit tout le planning, peut déplacer une soutenance existante.",
       "src/jurys_a2a/agents.py (réparation de l’orchestrateur)"] },
+  { cle: "appels_llm", titre: "Décisions prises par l’IA", fmt: (r) => nombre(r.appels_llm), val: (r) => r.appels_llm, mieux: "bas",
+    aide: ["Nombre d’appels au modèle d’IA (celui de config.toml) : se porter candidat, choisir un jury, planifier, relire une proposition, se libérer en dernier recours.",
+      "Le code calcule d’abord les options possibles ; il n’interroge pas l’IA quand il n’y a pas de choix à faire.",
+      "src/jurys_a2a/llm.py"] },
 ];
 
 class Session {
@@ -396,40 +412,139 @@ class Session {
     this.reference = reference || null;
     this.archs = runs.map((r) => r.arch);
     this.res = {};
+    this.etat = {}; // « fini », « arretee » ou « erreur »
     this.cartes = runs.map(({ arch, run_id }) => new Carte(arch, run_id, demande));
     const col = $("#colonnes");
     col.innerHTML = "";
     this.cartes.forEach((c) => col.append(c.el));
   }
 
-  resultat(arch, r) {
+  resultat(arch, r, etat = "fini") {
     this.res[arch] = r;
+    this.etat[arch] = etat;
     if (this.archs.every((a) => a in this.res)) { $("#arreter").hidden = true; this.bilan(); }
   }
 
+  // les architectures qui ont des mesures (pas arrêtées, pas en erreur)
+  get ok() { return this.archs.filter((a) => this.res[a]); }
+
   bilan() {
-    const ok = this.archs.filter((a) => this.res[a]);
+    const ok = this.ok;
     const b = $("#bilan");
-    if (!ok.length) { $("#actions").hidden = false; return; }
-    const tete = ok.map((a) => `<th class="${a}">${ARCH[a].titre}</th>`).join("");
-    const lignes = [];
-    lignes.push(`<tr><td>Soutenance organisée</td>${ok.map((a) => `<td>${this.res[a].placee ? "oui" : "non"}</td>`).join("")}</tr>`);
+    const deux = this.archs.length === 2;
+    const legende = deux ? `<ul class="legende">${this.archs.map((a) => `<li class="c-${a}"><span class="pastille"></span>${ARCH[a].titre}</li>`).join("")}</ul>` : "";
+    const tuiles = [this.tuileResultat()];
+    if (ok.length) {
+      const place = ok.some((a) => this.res[a].placee);
+      for (const m of MESURES.filter((x) => x.tuile)) {
+        if (m.cle === "prefs" && !ok.some((a) => this.res[a].placee && this.res[a].preferences_total)) continue;
+        if (m.cle === "notes" && !ok.some((a) => this.res[a].placee && this.res[a].notes_en_jeu)) continue;
+        if (m.cle === "deplacees" && !ok.some((a) => this.res[a].deplacees?.length)) continue;
+        if ((m.cle === "prefs" || m.cle === "notes") && !place) continue;
+        tuiles.push(this.tuile(m));
+      }
+    }
+    const pied = !ok.length ? "" : deux
+      ? "Une seule demande ne suffit pas pour conclure : nous avons aussi comparé les deux architectures sur des semaines complètes (voir le rapport)."
+      : "Lancez « Comparer les deux » pour voir les mêmes mesures côte à côte.";
+    b.innerHTML = `<h2>Bilan de la demande</h2><p class="phrase">${esc(this.phrase())}</p>${legende}
+      <div class="tuiles">${tuiles.join("")}</div>
+      ${ok.length ? this.sansIA() : ""}${ok.length ? this.tableau() : ""}
+      ${pied ? `<p class="pied">${esc(pied)}</p>` : ""}`;
+    b.hidden = false;
+    $("#actions").hidden = false;
+    setTimeout(() => b.scrollIntoView({ behavior: "smooth", block: "start" }), 400);
+    b.querySelectorAll("[data-aide]").forEach((x) => x.addEventListener("click", () => aide(x.dataset.aide, this)));
+  }
+
+  // première case : la soutenance a-t-elle été organisée, et quand ?
+  tuileResultat() {
+    const etat = (a) => {
+      const r = this.res[a];
+      if (r?.placee) return { txt: "Oui", detail: [majuscule(creneau(r.slot)), r.salle].filter(Boolean).join(" · "), cl: "" };
+      if (r) return { txt: "Non", detail: "Pas de jury possible : signalée à un humain", cl: "ko" };
+      if (this.etat[a] === "arretee") return { txt: "Arrêtée", detail: "Négociation arrêtée avant la fin", cl: "neutre" };
+      return { txt: "Erreur", detail: "Négociation interrompue", cl: "ko" };
+    };
+    const titre = `<p class="titre"><span>Soutenance organisée</span></p>`;
+    if (this.archs.length === 1) {
+      const e = etat(this.archs[0]);
+      return `<section class="tuile">${titre}<p class="grand ${e.cl}">${esc(e.txt)}</p><p class="precision">${esc(e.detail)}</p></section>`;
+    }
+    const rangs = this.archs.map((a) => {
+      const e = etat(a);
+      return `<li class="rang c-${a}"><span class="nom"><span class="pastille"></span>${ARCH[a].titre}</span>
+        <p class="texte ${e.cl}">${esc(e.txt)}<small>${esc(e.detail)}</small></p></li>`;
+    }).join("");
+    return `<section class="tuile">${titre}<ul class="rangs">${rangs}</ul></section>`;
+  }
+
+  // une case de mesure : un grand chiffre s'il n'y a qu'une architecture, sinon une barre par architecture
+  tuile(m) {
+    const ok = this.ok;
+    const titre = `<p class="titre"><span>${esc(m.titre)}</span><button type="button" class="info" data-aide="${m.cle}" title="D’où vient ce chiffre ?">source</button></p>`;
+    const applicable = (r) => r.placee || m.tuile === "barres";
+    if (this.archs.length === 1) { // une seule architecture demandée : un grand chiffre
+      const r = this.res[ok[0]];
+      let grand = m.fmt(r), cl = "", precision = "";
+      if (m.tuile === "notes") {
+        const v = r.notes_violees || [];
+        grand = v.length ? "Non" : "Oui";
+        cl = v.length ? "ko" : "";
+        precision = v.length ? v.map((x) => `${court(x.nom)} : ${x.probleme}`).join(" ; ") : "Aucune note privée ignorée par le jury choisi.";
+      } else if (m.cle === "prefs" && r.placee) precision = r.preferences_total ? `Sur le créneau retenu, pour les ${r.jury?.length || 2} jurés.` : "";
+      else if (m.cle === "duree_s") precision = `${pluriel(r.appels_llm, "décision")} de l’IA.`;
+      if (!applicable(r)) { grand = "—"; cl = "neutre"; precision = "Pas de solution trouvée."; }
+      return `<section class="tuile">${titre}<p class="grand ${cl}">${esc(grand)}</p>${precision ? `<p class="precision">${esc(precision)}</p>` : ""}</section>`;
+    }
+    const vals = ok.map((a) => (applicable(this.res[a]) ? m.val(this.res[a]) : null));
+    const max = Math.max(0, ...vals.filter((v) => v !== null && v > 0));
+    const rangs = this.archs.map((a) => {
+      const nom = `<span class="nom"><span class="pastille"></span>${ARCH[a].titre}</span>`;
+      const r = this.res[a];
+      if (!r) return `<li class="rang c-${a}">${nom}<p class="texte neutre">${this.etat[a] === "arretee" ? "arrêtée" : "erreur"} : pas de mesure</p></li>`;
+      if (!applicable(r)) return `<li class="rang c-${a}">${nom}<p class="texte neutre">pas de solution</p></li>`;
+      const v = m.val(r);
+      if (m.tuile === "notes") {
+        const viol = r.notes_violees || [];
+        return `<li class="rang c-${a}">${nom}<p class="texte ${viol.length ? "ko" : ""}">${viol.length ? `Non, ${viol.length} ignorée${viol.length > 1 ? "s" : ""}` : "Oui"}${viol.length ? `<small>${esc(viol.map((x) => `${court(x.nom)} : ${x.probleme}`).join(" ; "))}</small>` : ""}</p></li>`;
+      }
+      if (m.tuile === "ratio") {
+        if (v === null) return `<li class="rang c-${a}">${nom}<p class="texte neutre">aucune en jeu</p></li>`;
+        return `<li class="rang c-${a}" title="${esc(`${ARCH[a].titre} : ${m.fmt(r)}`)}">${nom}<div class="piste"><span class="jauge"><span class="barre${v ? "" : " vide"}" style="--f:${v}"></span></span><span class="val">${esc(m.fmt(r))}</span></div></li>`;
+      }
+      const f = max ? v / max : 0;
+      return `<li class="rang c-${a}" title="${esc(`${ARCH[a].titre} : ${m.fmt(r)}`)}">${nom}<div class="piste"><span class="barre${v ? "" : " vide"}" style="--f:${f}"></span><span class="val">${esc(m.fmt(r))}</span></div></li>`;
+    }).join("");
+    return `<section class="tuile">${titre}<ul class="rangs">${rangs}</ul>${this.verdict(m)}</section>`;
+  }
+
+  // la phrase sous une case : qui fait mieux, et de combien (seulement si les deux ont trouvé une solution)
+  verdict(m) {
+    if (this.ok.length !== 2 || !this.ok.every((a) => this.res[a].placee)) return "";
+    const [a, b] = this.ok;
+    const va = m.val(this.res[a]), vb = m.val(this.res[b]);
+    if (va === null || vb === null) return "";
+    if (Math.abs(va - vb) <= (m.ecart || 0)) return `<p class="verdict">${esc(m.egal ? m.egal(va) : "Égalité.")}</p>`;
+    const aGagne = m.mieux === "bas" ? va < vb : va > vb;
+    const [g, vg, vp] = aGagne ? [a, va, vb] : [b, vb, va];
+    const x = m.mieux === "bas" ? (vg === 0 ? Infinity : vp / vg) : (vp <= 0 ? Infinity : vg / vp);
+    return `<p class="verdict">${m.gagne(g, x)}</p>`;
+  }
+
+  // le tableau complet, replié : pour qui veut toutes les mesures
+  tableau() {
+    const ok = this.ok;
+    const tete = ok.map((a) => `<th>${ARCH[a].titre}</th>`).join("");
+    const lignes = [`<tr><td>Soutenance organisée</td>${ok.map((a) => `<td>${this.res[a].placee ? "oui" : "non"}</td>`).join("")}</tr>`];
     for (const m of MESURES) {
       const vals = ok.map((a) => m.val(this.res[a]));
       const comparables = ok.length === 2 && ok.every((a) => this.res[a].placee) && vals.every((v) => v !== null) && Math.abs(vals[0] - vals[1]) > (m.ecart || 0);
       const meilleur = comparables ? (m.mieux === "bas" ? Math.min(...vals) : Math.max(...vals)) : null;
       lignes.push(`<tr><td>${esc(m.titre)}<button type="button" class="info" data-aide="${m.cle}" title="D’où vient ce chiffre ?">source</button></td>${ok.map((a, i) => `<td class="${meilleur !== null && vals[i] === meilleur ? "mieux" : ""}">${esc(m.fmt(this.res[a]))}</td>`).join("")}</tr>`);
     }
-    const titre = ok.length === 2 ? "Ce que chaque architecture a dû faire" : `Ce que ${ok[0] === "p2p" ? "le pair-à-pair" : "l’orchestrateur"} a dû faire`;
-    const pied = ok.length === 2 ? "En gras : la meilleure valeur. Une seule demande ne suffit pas pour conclure : nous avons aussi comparé les deux architectures sur des semaines complètes (voir le rapport)."
-      : "Lancez « Comparer les deux » pour voir les mêmes mesures côte à côte.";
-    b.innerHTML = `${this.sansIA()}<h2>${esc(titre)}</h2><p class="phrase">${esc(this.phrase())}</p>
-      <table><thead><tr><th></th>${tete}</tr></thead><tbody>${lignes.join("")}</tbody></table>
-      <p class="pied">${esc(pied)}</p>`;
-    b.hidden = false;
-    $("#actions").hidden = false;
-    setTimeout(() => b.scrollIntoView({ behavior: "smooth", block: "end" }), 400);
-    b.querySelectorAll("[data-aide]").forEach((x) => x.addEventListener("click", () => aide(x.dataset.aide, this)));
+    return `<details class="tout"><summary>Voir toutes les mesures en tableau</summary>
+      <table><thead><tr><th></th>${tete}</tr></thead><tbody>${lignes.join("")}</tbody></table></details>`;
   }
 
   // ce qu'aurait fait un solveur exact sans IA, avec le seul agenda officiel
@@ -452,13 +567,23 @@ class Session {
     return `<div class="sans-ia"><h2>Et sans IA ?</h2><p>${corps}</p></div>`;
   }
 
+  // la phrase en tête du tableau de bord, pour tous les cas : une ou deux architectures, solution ou non, arrêt, erreur
   phrase() {
-    const p = this.res.p2p, o = this.res.orchestrateur;
-    if (!(p && o)) {
-      const r = p || o;
-      return r.placee ? `Soutenance organisée en ${nombre(r.duree_s)} s, avec ${r.messages} messages et ${r.appels_llm} décisions de l’IA.`
-        : "Aucune solution n’a été trouvée : le cas est remonté à un humain.";
+    const ok = this.ok;
+    const manque = this.archs.filter((a) => !this.res[a]);
+    if (!ok.length) {
+      const arret = manque.every((a) => this.etat[a] === "arretee");
+      return arret ? "Négociation arrêtée avant la fin : il n’y a pas de mesure à afficher."
+        : "La négociation s’est interrompue sur une erreur : il n’y a pas de mesure à afficher.";
     }
+    const avant = manque.map((a) => `${majuscule(NOM[a])} ${this.etat[a] === "arretee" ? "a été arrêté avant la fin" : "s’est interrompu sur une erreur"}. `).join("");
+    if (ok.length === 1) {
+      const a = ok[0], r = this.res[a];
+      return avant + (r.placee
+        ? `${majuscule(NOM[a])} a organisé la soutenance en ${nombre(r.duree_s)} s, avec ${pluriel(r.messages, "message")} et ${pluriel(r.appels_llm, "décision")} de l’IA.`
+        : `${majuscule(NOM[a])} n’a pas trouvé de solution : le cas est remonté à un humain.`);
+    }
+    const p = this.res.p2p, o = this.res.orchestrateur;
     if (p.placee !== o.placee) {
       const gagnant = p.placee ? "le pair-à-pair" : "l’orchestrateur";
       const n = o.placee ? (o.deplacees?.length || 0) : 0;
@@ -469,7 +594,10 @@ class Session {
     const morceaux = [];
     if (o.messages && p.messages > o.messages) {
       const x = p.messages / o.messages;
-      morceaux.push(x >= 1.5 ? `l’orchestrateur a eu besoin de ${nombre(Math.round(x * 10) / 10)} fois moins de messages` : "l’orchestrateur a échangé un peu moins de messages");
+      morceaux.push(x >= 1.5 ? `l’orchestrateur a eu besoin de ${fois(x)} fois moins de messages` : "l’orchestrateur a échangé un peu moins de messages");
+    } else if (p.messages && o.messages > p.messages) {
+      const x = o.messages / p.messages;
+      morceaux.push(x >= 1.5 ? `le pair-à-pair a eu besoin de ${fois(x)} fois moins de messages` : "le pair-à-pair a échangé un peu moins de messages");
     }
     if (p.infos_privees > o.infos_privees) morceaux.push(`le pair-à-pair a dû dévoiler ${p.infos_privees} informations privées à ses collègues`);
     if (Math.abs(p.duree_s - o.duree_s) > 3) morceaux.push(`${p.duree_s < o.duree_s ? "le pair-à-pair" : "l’orchestrateur"} a été plus rapide`);
@@ -478,16 +606,29 @@ class Session {
     const np = p.notes_violees?.length || 0, no = o.notes_violees?.length || 0;
     if (np !== no) morceaux.push(`${np < no ? "le pair-à-pair" : "l’orchestrateur"} a mieux respecté les notes privées`);
     if (pp !== null && po !== null && pp !== po) morceaux.push(`${pp > po ? "le pair-à-pair" : "l’orchestrateur"} a mieux respecté les préférences des jurés`);
-    return morceaux.length ? `${majuscule(morceaux.join(", "))}.` : "Les deux architectures arrivent au même résultat, au même coût.";
+    return morceaux.length ? `Les deux ont organisé la soutenance ; ${liste(morceaux)}.` : "Les deux architectures arrivent au même résultat, au même coût.";
   }
 
   fermer() { this.cartes.forEach((c) => c.fermer()); }
   arreter() { this.cartes.forEach((c) => c.arreter()); }
 }
 
-// --- feuilles latérales -------------------------------------------------------------------------------------------
-function ouvrir(id) { $("#voile").hidden = false; $(id).hidden = false; }
-function fermerFeuilles() { $("#voile").hidden = true; document.querySelectorAll(".feuille").forEach((f) => { f.hidden = true; }); }
+// --- feuilles latérales et fenêtre « Comment ça marche » ------------------------------------------------------------
+let avantOuverture = null; // l'élément qui avait le focus, pour y revenir à la fermeture
+function ouvrir(id) {
+  avantOuverture = document.activeElement;
+  $("#voile").hidden = false;
+  $(id).hidden = false;
+  document.body.classList.add("fige");
+  $(`${id} .fermer`)?.focus();
+}
+function fermerFeuilles() {
+  if ($("#voile").hidden) return;
+  $("#voile").hidden = true;
+  document.querySelectorAll(".feuille, .fenetre").forEach((f) => { f.hidden = true; });
+  document.body.classList.remove("fige");
+  avantOuverture?.focus?.();
+}
 
 function aide(cle, s) {
   const m = MESURES.find((x) => x.cle === cle);
@@ -600,6 +741,7 @@ async function init() {
   $("#arreter").addEventListener("click", arreter);
   $("#nouvelle").addEventListener("click", nouvelle);
   $("#ouvrir-equipe").addEventListener("click", () => ouvrir("#equipe"));
+  $("#ouvrir-comment").addEventListener("click", () => ouvrir("#comment"));
   $("#voile").addEventListener("click", fermerFeuilles);
   document.querySelectorAll("[data-fermer]").forEach((b) => b.addEventListener("click", fermerFeuilles));
   document.addEventListener("keydown", (e) => { if (e.key === "Escape") fermerFeuilles(); });

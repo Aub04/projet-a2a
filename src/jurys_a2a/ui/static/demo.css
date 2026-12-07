@@ -123,29 +123,62 @@ body.actif .reglages { margin-top: 0; flex-wrap: nowrap; }
 .issue.ko .quand { font-size: 22px; }
 .issue.attente { border-top-color: var(--ligne); color: var(--gris-clair); font-size: 15px; }
 
-/* --- bilan : toutes les mesures au même endroit ----------------------------------------------------------------- */
-.bilan { margin-top: 44px; }
-.bilan h2 { font-size: 22px; }
-.bilan .phrase { margin: 4px 0 14px; font-size: 16px; }
-.bilan table { width: 100%; border-collapse: collapse; font-variant-numeric: tabular-nums; }
-.bilan th, .bilan td { padding: 9px 8px; text-align: right; font-size: 16px; border-bottom: 1px solid var(--ligne); }
-.bilan th:first-child, .bilan td:first-child { text-align: left; padding-left: 0; }
-.bilan thead th { border-bottom: 2px solid var(--texte); font-size: 15px; }
-.bilan thead th.p2p { color: var(--p2p); }
-.bilan thead th.orchestrateur { color: var(--orch); }
-.bilan td.mieux { font-weight: 700; }
-.info { margin-left: 8px; background: none; border: 0; padding: 0; font-size: 13px; color: var(--gris); text-decoration: underline; text-underline-offset: 3px; }
+/* --- tableau de bord : les mesures importantes, à la fin ------------------------------------------------------- */
+.c-p2p { --couleur: var(--p2p); }
+.c-orchestrateur { --couleur: var(--orch); }
+.bilan { margin-top: 52px; padding-top: 16px; border-top: 1px solid var(--texte); }
+.bilan > h2 { font-size: 24px; }
+.bilan .phrase { margin: 6px 0 0; font-size: 18px; line-height: 1.45; max-width: 880px; }
+.legende { display: flex; flex-wrap: wrap; gap: 6px 22px; margin: 14px 0 0; padding: 0; list-style: none; font-size: 14px; color: var(--gris); }
+.legende li { display: flex; align-items: center; gap: 7px; }
+.pastille { flex: none; width: 12px; height: 12px; background: var(--couleur); }
+
+.tuiles { display: grid; grid-template-columns: repeat(auto-fill, minmax(300px, 1fr)); gap: 34px 40px; margin-top: 24px; }
+.tuile { border-top: 2px solid var(--texte); padding-top: 10px; }
+.tuile .titre { display: flex; justify-content: space-between; align-items: baseline; gap: 10px; margin: 0; font-size: 15px; font-weight: 700; }
+.tuile .info { margin-left: 0; flex: none; }
+.tuile .grand { margin: 8px 0 0; font-size: 40px; font-weight: 700; line-height: 1.1; }
+.tuile .grand.ko { color: var(--rouge); }
+.tuile .grand.neutre { color: var(--gris); }
+.tuile .precision { margin: 4px 0 0; font-size: 14px; color: var(--gris); }
+.rangs { margin: 12px 0 0; padding: 0; list-style: none; }
+.rang + .rang { margin-top: 10px; }
+.rang .nom { display: flex; align-items: center; gap: 7px; font-size: 14px; color: var(--gris); }
+.piste { display: flex; align-items: center; gap: 10px; margin-top: 3px; }
+.barre { flex: none; height: 14px; width: calc((100% - 92px) * var(--f)); min-width: 2px; background: var(--couleur); }
+.barre.vide { min-width: 0; }
+.jauge { flex: none; width: calc(100% - 92px); height: 14px; background: var(--ligne-claire); }
+.jauge .barre { display: block; width: calc(100% * var(--f)); }
+.val { font-size: 20px; font-weight: 700; line-height: 1.2; white-space: nowrap; }
+.rang .texte { margin: 2px 0 0; font-size: 18px; font-weight: 700; line-height: 1.3; }
+.rang .texte small { display: block; font-size: 14px; font-weight: 400; color: var(--gris); }
+.rang .texte.ko, .val.ko { color: var(--rouge); }
+.rang .texte.neutre, .val.neutre { color: var(--gris); font-weight: 400; font-size: 15px; }
+.verdict { margin: 12px 0 0; padding-top: 8px; border-top: 1px solid var(--ligne-claire); font-size: 14px; color: var(--gris); }
+.verdict b { color: var(--texte); }
+
+.bilan .sans-ia { margin: 36px 0 0; }
+.tout { margin-top: 26px; }
+.tout summary { cursor: pointer; font-size: 14px; text-decoration: underline; text-underline-offset: 3px; width: max-content; }
+.tout table { width: 100%; margin-top: 10px; border-collapse: collapse; font-variant-numeric: tabular-nums; }
+.tout th, .tout td { padding: 8px; text-align: right; font-size: 15px; border-bottom: 1px solid var(--ligne); }
+.tout th:first-child, .tout td:first-child { text-align: left; padding-left: 0; }
+.tout thead th { border-bottom: 2px solid var(--texte); font-size: 14px; }
+.tout td.mieux { font-weight: 700; }
+.info { margin-left: 8px; background: none; border: 0; padding: 0; font-size: 13px; font-weight: 400; color: var(--gris); text-decoration: underline; text-underline-offset: 3px; }
 .info:hover { color: var(--p2p); }
-.bilan .pied { margin: 10px 0 0; font-size: 13px; color: var(--gris); }
+.bilan .pied { margin: 12px 0 0; font-size: 13px; color: var(--gris); }
 
 .actions { margin-top: 28px; }
 .bouton { border: 1px solid var(--texte); background: var(--texte); color: #fff; padding: 9px 20px; font-weight: 700; }
 .bouton:hover { background: #333; }
 
-/* --- comment ça marche ------------------------------------------------------------------------------------------ */
-.comment { margin-top: 80px; padding-top: 24px; border-top: 1px solid var(--texte); }
-.comment h2 { font-size: 26px; }
-.comment .sous { color: var(--gris); margin: 6px 0 24px; }
+/* --- comment ça marche : fenêtre ouverte par le bouton du haut ----------------------------------------------- */
+.fenetre { position: fixed; z-index: 21; top: 50%; left: 50%; transform: translate(-50%, -50%); width: min(980px, 94vw);
+  max-height: 90vh; overflow-y: auto; background: var(--fond); border: 1px solid var(--texte); padding: 22px 30px 30px; }
+.fenetre header { display: flex; justify-content: space-between; align-items: baseline; padding-bottom: 8px; border-bottom: 1px solid var(--texte); }
+.fenetre h2 { font-size: 26px; }
+.fenetre .sous { color: var(--gris); margin: 12px 0 22px; }
 .deux { display: grid; grid-template-columns: 1fr 1fr; gap: 40px; }
 .explication.p2p { --couleur: var(--p2p); }
 .explication.orch { --couleur: var(--orch); }
@@ -156,7 +189,8 @@ body.actif .reglages { margin-top: 0; flex-wrap: nowrap; }
 .garde { max-width: 820px; margin: 28px 0 0; color: var(--gris); font-size: 15px; }
 
 /* --- panneaux latéraux (enseignants, définitions) --------------------------------------------------------------- */
-.voile { position: fixed; inset: 0; background: rgba(0, 0, 0, .15); z-index: 20; }
+.voile { position: fixed; inset: 0; background: rgba(0, 0, 0, .25); z-index: 20; }
+body.fige { overflow: hidden; }
 .feuille { position: fixed; top: 0; right: 0; bottom: 0; width: min(500px, 92vw); background: var(--fond); z-index: 21;
   padding: 22px 26px; overflow-y: auto; border-left: 1px solid var(--texte); }
 .feuille header { display: flex; justify-content: space-between; align-items: baseline; padding-bottom: 8px; border-bottom: 1px solid var(--texte); }
@@ -176,6 +210,7 @@ body.actif .reglages { margin-top: 0; flex-wrap: nowrap; }
 
 @media (max-width: 900px) {
   .deux { grid-template-columns: 1fr; }
+  .fenetre { padding: 18px 18px 22px; }
   body.actif .demande { flex-direction: column; }
   body.actif .reglages { flex-wrap: wrap; }
   .arret { padding: 8px 18px; }

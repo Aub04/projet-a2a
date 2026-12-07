@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Jurys A2A · Démonstration</title>
-<link rel="stylesheet" href="/static/demo.css?v=0712s">
+<link rel="stylesheet" href="/static/demo.css?v=0712t">
 </head>
 <body>
 
@@ -12,7 +12,7 @@
   <span class="marque">Jurys A2A</span>
   <nav>
     <button type="button" class="lien" id="ouvrir-equipe">Les enseignants</button>
-    <a class="lien" href="#comment">Comment ça marche</a>
+    <button type="button" class="lien" id="ouvrir-comment">Comment ça marche</button>
   </nav>
 </header>
 
@@ -54,9 +54,21 @@
       <button type="button" class="bouton" id="nouvelle">Nouvelle demande</button>
     </div>
   </section>
+</main>
 
-  <section class="comment" id="comment">
-    <h2>Comment ça marche</h2>
+<div class="voile" id="voile" hidden></div>
+<aside class="feuille" id="equipe" hidden aria-labelledby="titre-equipe">
+  <header><h2 id="titre-equipe">Les enseignants</h2><button type="button" class="fermer" data-fermer aria-label="Fermer">Fermer</button></header>
+  <p class="sous" id="equipe-intro"></p>
+  <ul class="equipe" id="equipe-liste"></ul>
+</aside>
+<aside class="feuille" id="aide" hidden aria-labelledby="titre-aide">
+  <header><h2 id="titre-aide"></h2><button type="button" class="fermer" data-fermer aria-label="Fermer">Fermer</button></header>
+  <div id="aide-corps"></div>
+</aside>
+
+<section class="fenetre" id="comment" hidden role="dialog" aria-modal="true" aria-labelledby="titre-comment">
+  <header><h2 id="titre-comment">Comment ça marche</h2><button type="button" class="fermer" data-fermer aria-label="Fermer">Fermer</button></header>
     <p class="sous">Les mêmes agents enseignants, avec le même modèle d’IA. Seule la façon de se coordonner change.</p>
     <div class="deux">
       <article class="explication p2p">
@@ -88,20 +100,8 @@
       jamais dans un outil central : un conflit d’intérêts, une absence non déclarée, un créneau qu’ils peuvent libérer
       en dernier recours. Écrites en langage libre, elles ne sont lues que par leur propre agent, qui refuse, objecte
       ou se libère sans les dévoiler.</p>
-  </section>
-</main>
+</section>
 
-<div class="voile" id="voile" hidden></div>
-<aside class="feuille" id="equipe" hidden aria-labelledby="titre-equipe">
-  <header><h2 id="titre-equipe">Les enseignants</h2><button type="button" class="fermer" data-fermer aria-label="Fermer">Fermer</button></header>
-  <p class="sous" id="equipe-intro"></p>
-  <ul class="equipe" id="equipe-liste"></ul>
-</aside>
-<aside class="feuille" id="aide" hidden aria-labelledby="titre-aide">
-  <header><h2 id="titre-aide"></h2><button type="button" class="fermer" data-fermer aria-label="Fermer">Fermer</button></header>
-  <div id="aide-corps"></div>
-</aside>
-
-<script src="/static/demo.js?v=0712s"></script>
+<script src="/static/demo.js?v=0712t"></script>
 </body>
 </html>

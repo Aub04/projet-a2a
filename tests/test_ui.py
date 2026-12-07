@@ -38,6 +38,7 @@ def _lire_flux(c: TestClient, run_id: str) -> list[dict]:
 def test_page(client: TestClient):
     r = client.get("/")
     assert r.status_code == 200 and "Organiser une soutenance" in r.text and "/labo" not in r.text
+    assert 'id="ouvrir-comment"' in r.text and 'class="fenetre" id="comment" hidden' in r.text  # « Comment ça marche » : fenêtre à part
     for f in ("demo.js", "demo.css"):
         assert client.get(f"/static/{f}").status_code == 200
     assert client.get("/labo").status_code == 404  # l'ancienne interface n'existe plus
