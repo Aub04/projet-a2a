@@ -26,9 +26,25 @@ GPU NVIDIA de 8 Go.
 git clone https://github.com/Aub04/projet-a2a.git
 cd projet-a2a
 uv sync                      # crée .venv avec les versions épinglées
-ollama pull qwen3:8b         # environ 5 Go
+ollama pull <modele>         # le modèle indiqué dans config.toml (environ 5 Go)
 uv run pytest                # tests sans LLM (faux LLM), environ 30 s
 ```
+
+## Configuration
+
+Le nom du modèle et l'adresse d'Ollama sont dans `config.toml`, à la racine. Pour essayer un autre modèle : le
+télécharger (`ollama pull <nom>`), changer `modele`, relancer. Une variable d'environnement `JURYS_MODELE` passe avant
+le fichier, pour un essai ponctuel.
+
+## Le scénario de la démonstration : des informations qu'aucun solveur ne voit
+
+Par défaut, la démonstration utilise le scénario `confidentiel` : la même école que la vitrine, mais certains
+enseignants ont confié à leur seul agent des notes privées en langage libre (conflit d'intérêts, absence hors agenda,
+créneau libérable en dernier recours). Un solveur exact ne connaît que l'agenda officiel : il propose des jurys qui
+paraissent valides mais ne tiennent pas en réalité. Les agents lisent leurs notes avec le modèle et refusent, objectent
+ou se libèrent, sans les dévoiler. Demandes prévues : « Inès Dubois, cybersécurité, mardi » (conflit d'intérêts et
+créneau libéré), « Yanis Morel, cybersécurité, lundi » (absence hors agenda), « Léo Fournier, IA, mardi » (témoin :
+aucune note en jeu, le solveur suffit). Détail : `src/jurys_a2a/domain/confidentiel.py`.
 
 ## Lancer
 
@@ -36,8 +52,10 @@ uv run pytest                # tests sans LLM (faux LLM), environ 30 s
 # La démonstration « Organiser une soutenance » : http://127.0.0.1:8000
 # (ajouter ?llm=faux à l'adresse pour essayer sans le modèle : réponses du code, instantanées)
 uv run python -m jurys_a2a.ui.server --ouvrir
+# l'ancien scénario (sans notes privées), sur un autre port pour comparer les deux
+uv run python -m jurys_a2a.ui.server --scenario vitrine --port 8001
 
-# Une exécution en ligne de commande (faux LLM : quelques secondes ; reel : qwen3:8b sur le GPU)
+# Une exécution en ligne de commande (faux LLM : quelques secondes ; reel : le modèle de config.toml sur le GPU)
 uv run python -m jurys_a2a.runner --scenario vitrine --arch p2p --llm faux --verbeux
 uv run python -m jurys_a2a.runner --scenario vitrine --arch orchestrateur --llm reel --verbeux
 

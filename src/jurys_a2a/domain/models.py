@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 
+import unicodedata
 from typing import Literal
 
 from pydantic import BaseModel, Field
@@ -73,14 +74,41 @@ class Preferences(BaseModel):
         return int(self.matin) + len(self.eviter) + int(bool(self.max_par_jour)) + int(self.enchainer)
 
 
+def sans_accents(t: str) -> str:
+    return "".join(c for c in unicodedata.normalize("NFD", t.lower()) if unicodedata.category(c) != "Mn").strip()
+
+
+class NotePrivee(BaseModel):
+    """Information que seul l'agent de l'enseignant connaît, écrite en langage naturel (`texte`).
+
+    Ni l'agenda officiel, ni l'orchestrateur, ni un solveur ne la voient : seul l'agent la lit, avec son LLM. Les
+    autres champs en sont la traduction codée, CACHÉE aux agents LLM. Elle sert seulement à évaluer le résultat
+    (contrainte respectée ou non) et au faux LLM, qui joue un lecteur parfait des notes pour tester la mécanique.
+      - refus_etudiant : ne peut pas juger cet étudiant (conflit d'intérêts) ;
+      - indispo_cachee : absent à ces créneaux, alors que l'agenda officiel le dit libre ;
+      - deblocage : indisponible à ces créneaux dans l'agenda officiel, mais peut se libérer pour ces domaines en
+        dernier recours.
+    """
+
+    texte: str
+    type: Literal["refus_etudiant", "indispo_cachee", "deblocage"]
+    etudiant: str | None = None
+    creneaux: list[str] = Field(default_factory=list)
+    domaines: list[str] = Field(default_factory=list)
+
+    def concerne_etudiant(self, nom: str) -> bool:
+        return self.type == "refus_etudiant" and bool(self.etudiant) and sans_accents(self.etudiant) in sans_accents(nom)
+
+
 class Prof(BaseModel):
     id: str
     nom: str
     expertises: dict[str, int]  # domaine -> niveau 0..5
     max_jurys: int
-    indisponibilites: list[str] = Field(default_factory=list)  # créneaux où l'enseignant n'est pas là
+    indisponibilites: list[str] = Field(default_factory=list)  # créneaux où l'enseignant n'est pas là (agenda officiel)
     preferences: Preferences = Field(default_factory=Preferences)
     bio: str = ""  # une phrase de personnalité, pour la démo
+    notes: list[NotePrivee] = Field(default_factory=list)  # connues de son seul agent (voir NotePrivee)
 
     def niveau(self, domaine: str) -> int:
         return self.expertises.get(domaine, 0)

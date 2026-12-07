@@ -2,6 +2,10 @@
 
     .venv/Scripts/python -m jurys_a2a.ui.server            # http://127.0.0.1:8000
     .venv/Scripts/python -m jurys_a2a.ui.server --ouvrir   # ouvre aussi le navigateur
+    .venv/Scripts/python -m jurys_a2a.ui.server --scenario vitrine --port 8001   # l'ancien scénario, sans notes
+
+Scénario par défaut : « confidentiel » (notes privées que seul l'agent de chaque enseignant connaît, voir
+domain/confidentiel.py). Le scénario « vitrine » reste disponible pour comparer. Le modèle vient de config.toml.
 
 On tape une demande (étudiant, sujet, jour) ; le serveur la comprend (`demande.interpreter`), puis lance le
 pair-à-pair, l'orchestrateur ou les deux (`demande.demander`). La page suit chaque architecture en direct par
@@ -13,7 +17,6 @@ from __future__ import annotations
 import argparse
 import asyncio
 import json
-import os
 import time
 import webbrowser
 from pathlib import Path
@@ -27,12 +30,17 @@ from starlette.staticfiles import StaticFiles
 
 from jurys_a2a import demande as dm
 from jurys_a2a.bus import Bus
+from jurys_a2a.config import MODELE, OLLAMA
 from jurys_a2a.domain.models import DOMAINES_LABEL, EXPERT_MIN, JOURS_LABEL
 from jurys_a2a.runner import RUNS_DIR, charger_scenario
 
 STATIC = Path(__file__).parent / "static"
-OLLAMA = os.environ.get("OLLAMA_HOST_UI", "http://localhost:11434")
 ARCHS = ("p2p", "orchestrateur")
+SCENARIO_DEFAUT = "confidentiel"
+EXEMPLES = {  # demandes proposées sous le champ de saisie, propres à chaque scénario
+    "confidentiel": ["Inès Dubois, cybersécurité, mardi", "Yanis Morel, cybersécurité, lundi", "Léo Fournier, IA, mardi"],
+    "vitrine": ["Inès Dubois, cybersécurité, mardi", "Léo Fournier, IA, lundi", "Yanis Morel, cybersécurité, lundi"],
+}
 
 
 def _json(data: Any, status: int = 200) -> JSONResponse:
@@ -56,7 +64,7 @@ async def _demander(run: dict[str, Any], transport: str) -> None:
             bus.close()
 
 
-def create_app(runs_dir: Path | None = None, transport: str = "http") -> Starlette:
+def create_app(runs_dir: Path | None = None, transport: str = "http", scenario_id: str = SCENARIO_DEFAUT) -> Starlette:
     """`transport="memoire"` fait parler les agents sans ouvrir de ports (tests)."""
     runs_dir = runs_dir or RUNS_DIR
     demandes: dict[str, dict[str, Any]] = {}  # run_id -> une architecture d'une démonstration
@@ -65,7 +73,7 @@ def create_app(runs_dir: Path | None = None, transport: str = "http") -> Starlet
         return any(not r["tache"].done() for r in demandes.values())
 
     def scenario():
-        return dm.scenario_demo(charger_scenario("vitrine"))
+        return dm.scenario_demo(charger_scenario(scenario_id))
 
     async def corps(request: Request) -> dict:
         try:
@@ -80,12 +88,15 @@ def create_app(runs_dir: Path | None = None, transport: str = "http") -> Starlet
     async def contexte(request: Request) -> Response:
         scn = scenario()
         return _json({
-            "titre": scn.titre, "jours": {j: JOURS_LABEL[j] for j in scn.jours}, "heures": scn.heures,
+            "titre": scn.titre, "scenario": scn.id, "modele": MODELE, "exemples": EXEMPLES.get(scn.id, []),
+            "notes": any(p.notes for p in scn.profs),
+            "jours": {j: JOURS_LABEL[j] for j in scn.jours}, "heures": scn.heures,
             "salles": [x.nom for x in scn.salles], "nb_soutenances": len(scn.soutenances),
             "domaines": DOMAINES_LABEL,
             "profs": [{"id": p.id, "nom": p.nom, "expertises": [DOMAINES_LABEL[d] for d, n in
                                                                  sorted(p.expertises.items(), key=lambda x: -x[1]) if n >= EXPERT_MIN],
-                       "max_jurys": p.max_jurys, "preferences": p.preferences.textes()} for p in scn.profs],
+                       "max_jurys": p.max_jurys, "preferences": p.preferences.textes(),
+                       "notes": [n.texte for n in p.notes]} for p in scn.profs],
             "semaine": [{"id": x.id, "etudiant": x.etudiant, "domaine": DOMAINES_LABEL[x.domaine]} for x in scn.soutenances]})
 
     async def interpreter(request: Request) -> Response:
@@ -116,7 +127,11 @@ def create_app(runs_dir: Path | None = None, transport: str = "http") -> Starlet
             demandes[run_id] = run
             run["tache"] = asyncio.create_task(_demander(run, transport))
             out.append({"arch": arch, "run_id": run_id})
-        return _json({"runs": out, "demande": demande})
+        try:  # ce qu'aurait fait un solveur sans IA, avec le seul agenda officiel (moins d'une seconde)
+            reference = await asyncio.to_thread(dm.reference_sans_ia, scn, demande)
+        except Exception as e:  # noqa: BLE001 (la démonstration continue sans la référence)
+            reference = {"erreur": f"{type(e).__name__}: {e}"}
+        return _json({"runs": out, "demande": demande, "reference": reference})
 
     async def flux(request: Request) -> Response:
         """Événements d'une architecture, en direct. `?depuis=n` reprend après une coupure sans rejouer le début."""
@@ -178,14 +193,16 @@ def main() -> None:
     ap.add_argument("--port", type=int, default=8000)
     ap.add_argument("--hote", default="127.0.0.1")
     ap.add_argument("--ouvrir", action="store_true", help="ouvre le navigateur")
+    ap.add_argument("--scenario", default=SCENARIO_DEFAUT, help="confidentiel (défaut, notes privées) ou vitrine")
     args = ap.parse_args()
+    charger_scenario(args.scenario)  # erreur claire tout de suite si le scénario n'existe pas
     url = f"http://{args.hote}:{args.port}"
-    print(f"Démonstration des jurys A2A : {url}  (Ctrl+C pour arrêter)")
+    print(f"Démonstration des jurys A2A : {url}  (scénario {args.scenario}, modèle {MODELE} ; Ctrl+C pour arrêter)")
     if args.ouvrir:
         import threading
 
         threading.Timer(1.2, lambda: webbrowser.open(url)).start()
-    uvicorn.run(create_app(), host=args.hote, port=args.port, log_level="warning")
+    uvicorn.run(create_app(scenario_id=args.scenario), host=args.hote, port=args.port, log_level="warning")
 
 
 if __name__ == "__main__":

@@ -2,7 +2,7 @@
 
 Chaque décision d'agent passe par `LLM.decider(...)` : sortie JSON contrainte par un schéma, validation par le code,
 2 relances au plus avec le message d'erreur, puis repli sur la réponse par défaut calculée par le code (journalisé
-`repli: true`). La réflexion (« thinking » de qwen3) est activée selon le type de décision (mode mixte) et plafonnée.
+`repli: true`). La réflexion (« thinking » des modèles qui le proposent) est activée selon le type de décision (mode mixte) et plafonnée.
 """
 
 from __future__ import annotations
@@ -18,11 +18,13 @@ from typing import Any, Callable
 import httpx
 
 from jurys_a2a.bus import Bus
+from jurys_a2a.config import MODELE, OLLAMA
 
 # Mode mixte (décision du 06/12) : réflexion pour relire ou construire un planning, rapide pour le reste.
 REFLEXION_PAR_DECISION = {
     "candidature": False,
     "choix_jury": False,
+    "assouplissement": False,  # se libérer en dernier recours (notes privées)
     "revue_planning": True,
     "planifier": False,  # mesuré le 06/12 : la réflexion dépasse 5000 tokens sans conclure (voir DECISIONS)
 }
@@ -31,8 +33,8 @@ PLAFOND_TOKENS = {"revue_planning": 2500, "planifier": 5000}  # au-delà, on rel
 
 @dataclass
 class LLMConfig:
-    modele: str = "qwen3:8b"
-    hote: str = "http://localhost:11434"
+    modele: str = MODELE  # config.toml
+    hote: str = OLLAMA
     temperature: float = 0.2
     graine: int = 42
     num_ctx: int = 12288

@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Jurys A2A · Démonstration</title>
-<link rel="stylesheet" href="/static/demo.css?v=0812d">
+<link rel="stylesheet" href="/static/demo.css?v=0712n">
 </head>
 <body>
 
@@ -75,7 +75,12 @@
     </div>
     <p class="garde">Dans les deux cas, le code vérifie toutes les règles avant et après chaque décision : l’IA choisit
       parmi des options possibles, elle ne peut pas inventer un créneau. Les agents sont de vrais serveurs qui
-      s’envoient des messages au standard A2A. Le modèle, qwen3 (8 milliards de paramètres), tourne en local sur ce PC.</p>
+      s’envoient des messages au standard A2A. Le modèle d’IA (<span id="modele">défini dans config.toml</span>) tourne en local sur ce PC.</p>
+    <p class="garde">Pourquoi pas un simple solveur ? Quand toutes les contraintes sont dans l’agenda officiel, un
+      solveur fait aussi bien, sans IA. Mais les enseignants gardent pour eux des informations qu’ils ne mettraient
+      jamais dans un outil central : un conflit d’intérêts, une absence non déclarée, un créneau qu’ils peuvent libérer
+      en dernier recours. Écrites en langage libre, elles ne sont lues que par leur propre agent, qui refuse, objecte
+      ou se libère sans les dévoiler.</p>
   </section>
 </main>
 
@@ -90,6 +95,6 @@
   <div id="aide-corps"></div>
 </aside>
 
-<script src="/static/demo.js?v=0812d"></script>
+<script src="/static/demo.js?v=0712n"></script>
 </body>
 </html>

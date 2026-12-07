@@ -28,6 +28,7 @@ from jurys_a2a.domain.models import (
     Preferences,
     Scenario,
     Soutenance,
+    demi_journee,
     slot_jour,
     slot_label,
 )
@@ -52,6 +53,7 @@ class Ctx:
     taches: set = field(default_factory=set)
     non_placees: set = field(default_factory=set)
     optimum: dict = field(default_factory=dict)
+    assouplir: bool = True  # dernier recours (se libérer grâce à une note privée) ; coupé pendant la préparation
 
     def nom(self, pid: str) -> str:
         if pid in ("orchestrateur", "salles", "systeme"):
@@ -145,6 +147,33 @@ class ProfAgent:
     def prof(self):
         return self.ctx.scn.prof(self.id)
 
+    @property
+    def oracle(self) -> bool:
+        """Faux LLM : ses réponses par défaut lisent parfaitement les notes privées (test de la mécanique). Avec le
+        vrai modèle, seul le LLM lit les notes ; le repli du code, lui, les ignore."""
+        return getattr(self.ctx.llm, "nom", "") == "faux"
+
+    async def _assouplir(self, s: Soutenance, demandeur: str, bloques: list[str]) -> list[str]:
+        """Dernier recours : le LLM relit les notes privées pour savoir si l'enseignant peut se libérer à l'un de ces
+        créneaux (indisponibles dans l'agenda officiel). S'il accepte, l'enseignant déplace son engagement : le
+        créneau devient libre pour de bon."""
+        q, schema, defaut, valider = prompts.assouplissement(self.prof, s, demandeur, bloques, self.oracle)
+        rep, _ = await self.ctx.llm.decider(self.ctx.bus, self.id, "assouplissement", prompts.systeme_prof(self.prof),
+                                            q, schema, defaut, valider)
+        liberes = [sl for sl in dict.fromkeys(rep.get("creneaux") or []) if sl in bloques] if rep.get("liberer") else []
+        if liberes:
+            async with self.verrou:
+                p = self.prof
+                p.indisponibilites = [sl for sl in p.indisponibilites if sl not in liberes]
+            self.ctx.bus.emit("phase", nom="assouplissement", prof=self.id, soutenance=s.id, creneaux=liberes,
+                              motif=rep.get("motif", ""),
+                              detail=f"{self.ctx.nom(self.id)} se libère exceptionnellement ({', '.join(map(slot_label, liberes))})")
+        return liberes
+
+    def _bloques(self, creneaux: list[str]) -> list[str]:
+        """Créneaux où l'agenda officiel dit l'enseignant indisponible (mais pas déjà pris par un jury)."""
+        return [sl for sl in creneaux if sl in self.prof.indisponibilites and sl not in self.occupes()]
+
     def occupes(self) -> set[str]:
         return set(self.jurys.values()) | set(self.presences.values()) | self.provisoire
 
@@ -166,16 +195,23 @@ class ProfAgent:
         async with self.verrou:
             plein = len(self.jurys) >= self.prof.max_jurys
             possibles = [] if plein else [sl for sl in c.get("creneaux_envisages", []) if self.libre(sl)]
+            # relance du tuteur = dernier recours : seul un enseignant qui a des notes privées peut se libérer
+            bloques = (self._bloques(c.get("creneaux_envisages", []))
+                       if c.get("dernier_recours") and self.ctx.assouplir and self.prof.notes and not plein else [])
             jurys = dict(self.jurys)
-        if not possibles:
+        liberes = await self._assouplir(s, self.ctx.nom(de), bloques) if bloques else []
+        if not possibles and not liberes:
             motif = "maximum de jurys atteint" if plein else "aucun des créneaux envisagés n'est libre pour moi"
             return _rep("declin", self.id, de, {"soutenance": s.id, "motif": motif})
-        q, schema, defaut, valider = prompts.candidature(self.prof, s, self.ctx.nom(de), possibles, jurys)
-        rep, _ = await self.ctx.llm.decider(self.ctx.bus, self.id, "candidature", prompts.systeme_prof(self.prof), q,
-                                            schema, defaut, valider)
-        if not rep.get("candidat") or not rep.get("creneaux"):
+        if possibles:
+            q, schema, defaut, valider = prompts.candidature(self.prof, s, self.ctx.nom(de), possibles, jurys, self.oracle)
+            rep, _ = await self.ctx.llm.decider(self.ctx.bus, self.id, "candidature", prompts.systeme_prof(self.prof), q,
+                                                schema, defaut, valider)
+        else:  # seulement des créneaux libérés : la décision vient d'être prise, pas de second appel au LLM
+            rep = {"candidat": True, "creneaux": [], "motif": "je me libère exceptionnellement"}
+        if (not rep.get("candidat") or not rep.get("creneaux")) and not liberes:
             return _rep("declin", self.id, de, {"soutenance": s.id, "motif": rep.get("motif", "")})
-        creneaux = list(dict.fromkeys(rep["creneaux"]))[:4]
+        creneaux = list(dict.fromkeys([*(rep.get("creneaux") or []), *liberes]))[:4]
         self.ctx.bus.reveler(self.id, creneaux=creneaux)
         return _rep("candidature", self.id, de, {"soutenance": s.id, "creneaux": creneaux, "motif": rep.get("motif", ""),
                                                  "niveau": self.prof.niveau(s.domaine), "charge": len(jurys),
@@ -240,7 +276,8 @@ class ProfAgent:
             collegues = [p.id for p in ctx.scn.profs if p.id != self.id]
             ctx.bus.reveler(self.id, creneaux=envisages, destinataires=len(collegues))
             reps = await asyncio.gather(*(ctx.envoyer(self.id, c, "appel_candidatures", {
-                "soutenance": s.model_dump(), "creneaux_envisages": envisages, "tour": tour}) for c in collegues))
+                "soutenance": s.model_dump(), "creneaux_envisages": envisages, "tour": tour,
+                "dernier_recours": tour > 1}) for c in collegues))
             offres = {r["de"]: r["contenu"] for r in reps if r["type"] == "candidature"}
             async with self.verrou:
                 options = self._options(s, offres)
@@ -362,6 +399,18 @@ class ProfAgent:
             "disponibilites": dispos, "expertises": self.prof.expertises, "max_jurys": self.prof.max_jurys,
             "preferences": prefs.model_dump(), "preferences_texte": prefs.textes()})
 
+    async def _sur_demande_assouplissement(self, de: str, c: dict) -> dict:
+        """L'orchestrateur ne trouve plus de jury : peux-tu te libérer à l'un de ces créneaux ? Sans note privée, la
+        réponse est non, donnée par le code (pas d'appel au LLM)."""
+        s = Soutenance.model_validate(c["soutenance"])
+        async with self.verrou:
+            bloques = self._bloques(c.get("creneaux", [])) if len(self.jurys) < self.prof.max_jurys else []
+        liberes = (await self._assouplir(s, self.ctx.nom(de), bloques)
+                   if bloques and self.prof.notes and self.ctx.assouplir else [])
+        if liberes:
+            self.ctx.bus.reveler(self.id, creneaux=liberes)
+        return _rep("assouplissement", self.id, de, {"soutenance": s.id, "creneaux": liberes})
+
     async def _sur_proposition(self, de: str, c: dict) -> dict:
         part = c.get("part", [])
         p = self.prof
@@ -380,7 +429,7 @@ class ProfAgent:
             return _rep("avis", self.id, de, {"accepte": False, "objections": dures})
         if not jure:
             return _rep("avis", self.id, de, {"accepte": True, "objections": []})
-        q, schema, defaut, valider = prompts.revue_planning(p, part, c.get("tour", 1), self.ctx.scn)
+        q, schema, defaut, valider = prompts.revue_planning(p, part, c.get("tour", 1), self.ctx.scn, self.oracle)
         rep, _ = await self.ctx.llm.decider(self.ctx.bus, self.id, "revue_planning", prompts.systeme_prof(p), q, schema,
                                             defaut, valider)
         objections = [] if rep.get("accepte") else [o for o in rep.get("objections", []) if o.get("creneau") in {x["slot"] for x in jure}]
@@ -509,6 +558,7 @@ class OrchestrateurAgent:
                 p.indisponibilites = [sl for sl in vue.slots if sl not in set(c["disponibilites"])]
                 p.expertises, p.max_jurys = c["expertises"], c["max_jurys"]
                 p.preferences = Preferences.model_validate(c["preferences"])
+                p.notes = []  # les notes privées ne sortent jamais de l'agent de l'enseignant
             vue.fermetures = etat["contenu"].get("fermetures", [])
             self.vue = vue
             await self._planifier([s.id for s in vue.soutenances])
@@ -568,11 +618,45 @@ class OrchestrateurAgent:
         echecs = [s for s in dict.fromkeys(echecs) if s not in self.plan.affectations]
         if escalader:
             for sid in list(echecs):
-                if self._reparer(sid):
+                if await self._assouplir(sid) and not await self._planifier([sid], escalader=False):
+                    echecs.remove(sid)
+                elif self._reparer(sid):
                     echecs.remove(sid)
                 else:
                     ctx.escalade(sid, self.id, "aucune option sans conflit, même en déplaçant une autre soutenance")
         return echecs
+
+    async def _assouplir(self, sid: str) -> bool:
+        """Dernier recours : demander aux enseignants qui pourraient juger s'ils peuvent se libérer à un créneau où
+        leur agenda officiel les dit indisponibles. Renvoie True si au moins un créneau a été libéré."""
+        ctx, vue = self.ctx, self.vue
+        if not ctx.assouplir:
+            return False
+        s = vue.soutenance(sid)
+        occ = {p: set() for p in (q.id for q in vue.profs)}
+        for x, a in self.plan.affectations.items():
+            for p in [*a.jury, vue.soutenance(x).tuteur]:
+                occ[p].add(a.slot)
+        tut = vue.prof(s.tuteur)
+        creneaux = [sl for sl in vue.slots if s.accepte(sl) and sl not in tut.indisponibilites and sl not in occ[tut.id]
+                    and salles_libres(vue, self.plan, sl)]
+        charges = Counter(j for a in self.plan.affectations.values() for j in a.jury)
+        cibles = [p.id for p in vue.profs if p.id != s.tuteur and (p.id, sid) not in self.interdits
+                  and charges[p.id] < p.max_jurys and any(sl in p.indisponibilites for sl in creneaux)]
+        if not creneaux or not cibles:
+            return False
+        ctx.bus.emit("phase", nom="dernier recours", soutenance=sid,
+                     detail=f"aucun jury possible pour {sid} : l'orchestrateur demande qui peut se libérer")
+        reps = await asyncio.gather(*(ctx.envoyer(self.id, p, "demande_assouplissement",
+                                                  {"soutenance": s.model_dump(), "creneaux": creneaux}) for p in cibles))
+        ok = False
+        for r in reps:
+            liberes = r["contenu"].get("creneaux", []) if r["type"] == "assouplissement" else []
+            if liberes:
+                p = vue.prof(r["de"])
+                p.indisponibilites = [sl for sl in p.indisponibilites if sl not in liberes]
+                ok = True
+        return ok
 
     def _reparer(self, sid: str) -> bool:
         """Vue globale : déplacer une soutenance déjà placée pour libérer la place d'une soutenance bloquée."""
@@ -619,17 +703,43 @@ class OrchestrateurAgent:
                 return
             if tour == MAX_TOURS:
                 ctx.bus.emit("phase", nom="arbitrage", detail=f"{len(objections)} objection(s) restantes après {MAX_TOURS} tours : l'orchestrateur tranche")
+                for pid, o in objections:  # un jury déclaré impossible n'est jamais imposé
+                    sid = next((s for s, a in self.plan.affectations.items() if pid in a.jury and a.slot == o.get("creneau")), None)
+                    if sid and (o.get("impossible") or o.get("portee") == "soutenance"):
+                        self.plan.retirer(sid)
+                        ctx.plan_retrait(sid, self.id, f"objection de {ctx.nom(pid)} : jury impossible")
+                        ctx.escalade(sid, self.id, "aucun jury possible une fois les objections prises en compte")
                 return
             touchees: dict[str, Affectation] = {}
+            impossibles: set[str] = set()
             for pid, o in objections:
                 sl = o.get("creneau")
                 sid = next((s for s, a in self.plan.affectations.items() if pid in a.jury and a.slot == sl), None)
                 if sid is None:
                     continue
-                self.interdits.add((pid, sl))
-                self.objections.append(f"{ctx.nom(pid)} ne veut pas de jury {slot_label(sl)} : {o.get('motif', '')}")
+                portee = o.get("portee") if o.get("portee") in prompts.PORTEES else "creneau"
+                if portee == "soutenance":
+                    self.interdits.add((pid, sid))
+                    self.objections.append(f"{ctx.nom(pid)} ne peut pas juger {sid} : {o.get('motif', '')}")
+                else:
+                    zone = {"creneau": [sl], "demi_journee": [x for x in self.vue.slots if demi_journee(x) == demi_journee(sl)],
+                            "journee": [x for x in self.vue.slots if slot_jour(x) == slot_jour(sl)]}[portee]
+                    self.interdits |= {(pid, x) for x in zone}
+                    quand = slot_label(sl) if portee == "creneau" else (
+                        f"le {slot_jour(sl)} {'matin' if demi_journee(sl).endswith('am') else 'après-midi'}"
+                        if portee == "demi_journee" else f"le {slot_jour(sl)}")
+                    self.objections.append(f"{ctx.nom(pid)} ne veut pas de jury {quand} : {o.get('motif', '')}")
+                impossible = bool(o.get("impossible")) or portee == "soutenance"
+                if impossible:
+                    impossibles.add(sid)
                 a = self.plan.retirer(sid)
+                if not options_soutenance(self.vue, self.plan, sid, self.interdits, limite=1) and impossible:
+                    await self._assouplir(sid)
                 if not options_soutenance(self.vue, self.plan, sid, self.interdits, limite=1):
+                    if impossible:  # jury impossible en réalité : on ne le maintient pas
+                        ctx.plan_retrait(sid, self.id, f"objection de {ctx.nom(pid)} : jury impossible")
+                        ctx.escalade(sid, self.id, "aucun jury possible une fois les objections prises en compte")
+                        continue
                     self.plan.ajouter(a)  # aucune autre solution : l'orchestrateur maintient ce jury
                     ctx.bus.emit("phase", nom="maintien", detail=f"{sid} : objection de {ctx.nom(pid)} notée, mais aucune "
                                  "autre solution sans conflit : l'orchestrateur maintient ce jury")
@@ -638,7 +748,10 @@ class OrchestrateurAgent:
                 touchees[sid] = a
             for sid in await self._planifier(list(touchees), escalader=False):
                 a = touchees[sid]
-                if not problemes_affectation(self.vue, self.plan, a, verifier_salle=False) and salles_libres(self.vue, self.plan, a.slot):
+                if sid in impossibles:
+                    if not (await self._assouplir(sid) and not await self._planifier([sid], escalader=False)):
+                        ctx.escalade(sid, self.id, "aucun jury possible une fois les objections prises en compte")
+                elif not problemes_affectation(self.vue, self.plan, a, verifier_salle=False) and salles_libres(self.vue, self.plan, a.slot):
                     a.salle = salles_libres(self.vue, self.plan, a.slot)[0]
                     self.plan.ajouter(a)  # le remplacement a échoué : retour au jury d'origine
                     ctx.plan_ajout(a, self.id, "objection non satisfaite : jury d'origine maintenu")

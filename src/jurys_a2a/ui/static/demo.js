@@ -12,7 +12,7 @@ const ARCH = {
   p2p: { titre: "Pair-à-pair", desc: "Le tuteur négocie lui-même avec ses collègues." },
   orchestrateur: { titre: "Orchestrateur", desc: "Un responsable propose, chacun relit et valide." },
 };
-const EXEMPLES = ["Inès Dubois, cybersécurité, mardi", "Léo Fournier, IA, lundi", "Yanis Morel, cybersécurité, lundi"];
+const EXEMPLES = ["Inès Dubois, cybersécurité, mardi", "Yanis Morel, cybersécurité, lundi", "Léo Fournier, IA, mardi"]; // si le serveur n’en donne pas
 const ICONE_GROUPE = '<svg viewBox="0 0 24 24" width="18" height="18" aria-hidden="true"><g fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round"><circle cx="9" cy="8.5" r="3"/><path d="M3.5 19c.6-3 2.8-4.6 5.5-4.6s4.9 1.6 5.5 4.6"/><circle cx="16.5" cy="9.5" r="2.4"/><path d="M15.8 14.5c2.3.1 4 1.5 4.6 4"/></g></svg>';
 const JOURS = { lun: "lundi", mar: "mardi", mer: "mercredi", jeu: "jeudi", ven: "vendredi" };
 
@@ -183,6 +183,11 @@ class Carte {
       return;
     }
     if (!this.actif) return;
+    if (ev.nom === "assouplissement") {
+      this.ligne({ qui: ev.prof, tag: "IA", quoi: `Relit ses notes privées et se libère exceptionnellement : ${(ev.creneaux || []).map(creneau).join(", ")}.`, citation: ev.motif || null });
+      return;
+    }
+    if (ev.nom === "dernier recours") { this.note("Aucun jury possible avec les agendas officiels : l’orchestrateur demande qui peut se libérer."); return; }
     if (ev.nom === "escalade") this.ligne({ qui: ev.par, quoi: "Aucun jury complet trouvé : le cas est signalé à un humain.", alerte: true });
     else if (ev.nom === "maintien") this.note("Objection notée, mais aucune autre solution : le jury est maintenu.");
     else if (ev.nom === "réparation") this.note("Plus de place : l’orchestrateur déplace une autre soutenance pour libérer un juré.");
@@ -295,10 +300,11 @@ class Carte {
       const prefs = r.preferences_total
         ? `Préférences des jurés : ${r.preferences_respectees} sur ${r.preferences_total} respectée${r.preferences_respectees > 1 ? "s" : ""}.`
         : "Les jurés n’avaient pas de préférence sur ce créneau.";
+      const lib = (r.deblocages || []).map((x) => ` ${court(x.nom)} s’est libéré${x.nom.startsWith("Mme") ? "e" : ""} grâce à sa note privée.`).join("");
       const depl = r.deplacees?.length ? ` ${r.deplacees.length} autre${r.deplacees.length > 1 ? "s" : ""} soutenance${r.deplacees.length > 1 ? "s" : ""} déplacée${r.deplacees.length > 1 ? "s" : ""} pour faire de la place.` : "";
       s.className = "issue ok";
       s.innerHTML = `<p class="label">Soutenance organisée</p><p class="quand">${esc(majuscule(creneau(r.slot)))}</p>
-        <p class="ou">${esc(r.salle || "")}</p><p class="jury">Jury : ${esc(liste(jury))}. ${esc(prefs)}${esc(depl)}</p>`;
+        <p class="ou">${esc(r.salle || "")}</p><p class="jury">Jury : ${esc(liste(jury))}. ${esc(prefs)}${esc(depl)}${esc(lib)}</p>`;
       this.statut(`Terminé en ${nombre(r.duree_s)} s`, "fini");
     } else {
       s.className = "issue ko";
@@ -347,8 +353,14 @@ const MESURES = [
     aide: ["Chaque requête ou réponse A2A entre deux agents compte pour un message : ce sont de vrais messages JSON-RPC envoyés au serveur de l’agent destinataire.",
       "Les messages qui pilotent la démonstration (démarrer, transmettre la demande au tuteur) ne sont pas comptés.",
       "src/jurys_a2a/bus.py"] },
+  { cle: "notes", titre: "Notes privées respectées",
+    fmt: (r) => (!r.placee ? "—" : r.notes_violees?.length ? `non (${r.notes_violees.length} ignorée${r.notes_violees.length > 1 ? "s" : ""})` : r.notes_en_jeu ? "oui" : "aucune en jeu"),
+    val: (r) => (r.placee && r.notes_en_jeu ? -(r.notes_violees?.length || 0) : null), mieux: "haut",
+    aide: ["Certains enseignants ont confié à leur seul agent des informations absentes de l’agenda officiel : un conflit d’intérêts, une absence non déclarée, un créneau qu’ils peuvent libérer en dernier recours. Ni l’orchestrateur ni un solveur ne les voient.",
+      "Le programme vérifie après coup, avec la version codée de ces notes (cachée aux agents), si le jury retenu en ignore une. Un solveur qui n’a que l’agenda officiel ne peut pas les respecter, sauf par hasard.",
+      "src/jurys_a2a/domain/notes.py (fonction violations_notes)"] },
   { cle: "appels_llm", titre: "Décisions prises par l’IA", fmt: (r) => nombre(r.appels_llm), val: (r) => r.appels_llm, mieux: "bas",
-    aide: ["Nombre d’appels au modèle qwen3:8b : se porter candidat, choisir un jury, planifier, relire une proposition.",
+    aide: ["Nombre d’appels au modèle d’IA (celui de config.toml) : se porter candidat, choisir un jury, planifier, relire une proposition, se libérer en dernier recours.",
       "Le code calcule d’abord les options possibles ; il n’interroge pas l’IA quand il n’y a pas de choix à faire.",
       "src/jurys_a2a/llm.py"] },
   { cle: "infos_privees", titre: "Informations privées partagées", fmt: (r) => nombre(r.infos_privees), val: (r) => r.infos_privees, mieux: "bas",
@@ -368,8 +380,9 @@ const MESURES = [
 ];
 
 class Session {
-  constructor(demande, runs) {
+  constructor(demande, runs, reference) {
     this.demande = demande;
+    this.reference = reference || null;
     this.archs = runs.map((r) => r.arch);
     this.res = {};
     this.cartes = runs.map(({ arch, run_id }) => new Carte(arch, run_id, demande));
@@ -399,13 +412,33 @@ class Session {
     const titre = ok.length === 2 ? "Ce que chaque architecture a dû faire" : `Ce que ${ok[0] === "p2p" ? "le pair-à-pair" : "l’orchestrateur"} a dû faire`;
     const pied = ok.length === 2 ? "En gras : la meilleure valeur. Une seule demande ne suffit pas pour conclure : nous avons aussi comparé les deux architectures sur des semaines complètes (voir le rapport)."
       : "Lancez « Comparer les deux » pour voir les mêmes mesures côte à côte.";
-    b.innerHTML = `<h2>${esc(titre)}</h2><p class="phrase">${esc(this.phrase())}</p>
+    b.innerHTML = `${this.sansIA()}<h2>${esc(titre)}</h2><p class="phrase">${esc(this.phrase())}</p>
       <table><thead><tr><th></th>${tete}</tr></thead><tbody>${lignes.join("")}</tbody></table>
       <p class="pied">${esc(pied)}</p>`;
     b.hidden = false;
     $("#actions").hidden = false;
     setTimeout(() => b.scrollIntoView({ behavior: "smooth", block: "end" }), 400);
     b.querySelectorAll("[data-aide]").forEach((x) => x.addEventListener("click", () => aide(x.dataset.aide, this)));
+  }
+
+  // ce qu'aurait fait un solveur exact sans IA, avec le seul agenda officiel
+  sansIA() {
+    const r = this.reference;
+    if (!r || r.erreur) return "";
+    let corps;
+    if (!r.placee) corps = "Avec le seul agenda officiel, le solveur exact ne trouve aucune solution.";
+    else {
+      const jury = liste((r.jury || []).map((j) => court(j.nom)));
+      corps = `Un solveur exact (OR-Tools), qui ne connaît que l’agenda officiel, aurait choisi : <b>${esc(creneau(r.slot))}</b>, avec ${esc(jury)}.`;
+      if (r.notes_violees?.length) {
+        corps += ` <span class="ko">Impossible en réalité :</span><ul>${r.notes_violees.map((v) => `<li>${esc(court(v.nom))}, ${esc(v.probleme)} : <i>« ${esc(v.note)} »</i></li>`).join("")}</ul>`;
+      } else if (r.notes_concernees?.length) {
+        corps += " Par chance, ce choix respecte aussi les notes privées.";
+      } else {
+        corps += " Aucune note privée n’est en jeu ici : l’agenda officiel suffit, et un solveur fait aussi bien que les agents, sans IA.";
+      }
+    }
+    return `<div class="sans-ia"><h2>Et sans IA ?</h2><p>${corps}</p></div>`;
   }
 
   phrase() {
@@ -431,6 +464,8 @@ class Session {
     if (Math.abs(p.duree_s - o.duree_s) > 3) morceaux.push(`${p.duree_s < o.duree_s ? "le pair-à-pair" : "l’orchestrateur"} a été plus rapide`);
     const pp = p.preferences_total ? p.preferences_respectees / p.preferences_total : null;
     const po = o.preferences_total ? o.preferences_respectees / o.preferences_total : null;
+    const np = p.notes_violees?.length || 0, no = o.notes_violees?.length || 0;
+    if (np !== no) morceaux.push(`${np < no ? "le pair-à-pair" : "l’orchestrateur"} a mieux respecté les notes privées`);
     if (pp !== null && po !== null && pp !== po) morceaux.push(`${pp > po ? "le pair-à-pair" : "l’orchestrateur"} a mieux respecté les préférences des jurés`);
     return morceaux.length ? `${majuscule(morceaux.join(", "))}.` : "Les deux architectures arrivent au même résultat, au même coût.";
   }
@@ -455,7 +490,8 @@ function remplirEquipe() {
   $("#equipe-intro").textContent = `La semaine compte déjà ${contexte.nb_soutenances} soutenances, du lundi au mercredi, dans ${contexte.salles.length} salles. Une soutenance n’est possible que si un expert du sujet est libre au même moment que le tuteur.`;
   $("#equipe-liste").innerHTML = contexte.profs.map((p) => `<li><div class="nom">${esc(p.nom)}</div>
     <div class="exp">Expert : ${esc(p.expertises.join(", ") || "aucun domaine")} · au plus ${p.max_jurys} jurys</div>
-    ${p.preferences.length ? `<div class="pref">Préférences privées : ${esc(p.preferences.join(" ; "))}</div>` : ""}</li>`).join("");
+    ${p.preferences.length ? `<div class="pref">Préférences privées : ${esc(p.preferences.join(" ; "))}</div>` : ""}
+    ${(p.notes || []).map((n) => `<div class="pref note-privee">Note privée (seul son agent la lit) : « ${esc(n)} »</div>`).join("")}</li>`).join("");
 }
 
 // --- formulaire ----------------------------------------------------------------------------------------------------
@@ -485,7 +521,7 @@ async function soumettre(texte) {
     $("#compris").innerHTML = `${morceaux.join('<span class="sep">·</span>')}${d.remarques?.length ? `<span class="remarque">${esc(d.remarques.join(" ; "))}</span>` : ""}`;
     const r = await post("/api/demande/lancer", { demande: d, archs, llm: LLM });
     if (r.erreur) throw new Error(r.erreur);
-    session = new Session(r.demande, r.runs);
+    session = new Session(r.demande, r.runs, r.reference);
   } catch (e) {
     $("#compris").innerHTML = `<span style="color:var(--rouge)">${esc(e.message || e)}</span>`;
     $("#actions").hidden = false;
@@ -502,8 +538,12 @@ function nouvelle() {
   $("#texte").focus();
 }
 
+function afficherExemples(items) {
+  $("#exemples").innerHTML = items.map((e) => `<button type="button" class="exemple">${esc(e)}</button>`).join("");
+}
+
 async function init() {
-  $("#exemples").innerHTML = EXEMPLES.map((e) => `<button type="button" class="exemple">${esc(e)}</button>`).join("");
+  afficherExemples(EXEMPLES);
   $("#exemples").addEventListener("click", (e) => {
     const b = e.target.closest(".exemple");
     if (b) { $("#texte").value = b.textContent; soumettre(b.textContent); }
@@ -522,6 +562,9 @@ async function init() {
     contexte = await (await fetch("/api/demande/contexte")).json();
     $("#contexte").textContent = `Cette semaine : ${contexte.nb_soutenances} soutenances déjà prévues, ${contexte.profs.length} enseignants, ${contexte.salles.length} salles, du lundi au mercredi.`;
     remplirEquipe();
+    if (contexte.exemples?.length) afficherExemples(contexte.exemples);
+    if (contexte.modele) $("#modele").textContent = contexte.modele;
+    if (contexte.notes) $("#intro").textContent += " Certains ont aussi confié à leur agent des informations privées, absentes de l’agenda officiel.";
   } catch { /* la page reste utilisable sans le contexte */ }
   $("#texte").focus();
 }

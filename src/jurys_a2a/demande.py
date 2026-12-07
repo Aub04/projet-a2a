@@ -24,6 +24,7 @@ import httpx
 from jurys_a2a.a2a_layer import Serveurs
 from jurys_a2a.agents import Ctx
 from jurys_a2a.bus import Bus
+from jurys_a2a.config import MODELE, OLLAMA
 from jurys_a2a.domain.models import (
     DOMAINES_LABEL,
     EXPERT_MIN,
@@ -38,6 +39,7 @@ from jurys_a2a.domain.models import (
     slot_jour,
     slot_label,
 )
+from jurys_a2a.domain.notes import deblocages_utilises, violations_notes
 from jurys_a2a.domain.rules import charges, occupations, options_soutenance, prof_libre
 from jurys_a2a.llm import FakeLLM, LLMConfig, OllamaLLM
 from jurys_a2a.runner import RUNS_DIR, _planning_liste, demarrer_agents
@@ -119,8 +121,8 @@ def interpreter_regles(scn: Scenario, texte: str) -> dict:
     return {"etudiant": etudiant, "sujet": "", "domaine": domaine, "jour": jour, "tuteur": tuteur}
 
 
-async def interpreter(scn: Scenario, texte: str, llm_mode: str = "reel", modele: str = "qwen3:8b",
-                      ollama: str = "http://localhost:11434") -> dict:
+async def interpreter(scn: Scenario, texte: str, llm_mode: str = "reel", modele: str = MODELE,
+                      ollama: str = OLLAMA) -> dict:
     """Phrase libre -> demande structurée. Le modèle extrait les champs (format JSON imposé, valeurs autorisées
     seulement) ; si Ollama ne répond pas, on se rabat sur les règles simples."""
     texte = texte.strip()[:300]
@@ -240,13 +242,46 @@ def diagnostic(scn: Scenario, planning: Planning, s: Soutenance) -> dict:
             "tuteur_libre": bool(libres(s.tuteur)), "existait": bool(options_soutenance(scn, planning, s.id, limite=1))}
 
 
+def notes_concernees(scn: Scenario, s: Soutenance) -> list[dict]:
+    """Notes privées qui peuvent jouer sur cette soutenance (pour l'affichage) : conflit d'intérêts avec l'étudiant,
+    absence cachée ou créneau libérable le jour demandé."""
+    out = []
+    for p in scn.profs:
+        for n in p.notes:
+            if (n.concerne_etudiant(s.etudiant)
+                    or (n.type == "deblocage" and s.domaine in n.domaines and any(s.accepte(c) for c in n.creneaux))
+                    or (n.type == "indispo_cachee" and any(s.accepte(c) for c in n.creneaux))):
+                out.append({"prof": p.id, "nom": p.nom, "texte": n.texte})
+    return out
+
+
+def reference_sans_ia(scn: Scenario, demande: dict, limite_s: float = 10.0) -> dict:
+    """Ce qu'aurait fait un planificateur central SANS IA : le solveur exact (OR-Tools), qui ne connaît que l'agenda
+    officiel (les notes privées ne sortent pas des agents). Il replanifie toute la semaine avec la nouvelle
+    soutenance, puis on juge son choix pour la nouvelle soutenance au regard des notes privées."""
+    from jurys_a2a.domain.reference import solveur
+
+    s = Soutenance(id=_nouvel_id(scn), etudiant=demande["etudiant"], sujet=demande["sujet"], domaine=demande["domaine"],
+                   tuteur=demande["tuteur"], jour=demande.get("jour"))
+    sc = appliquer_evenement(scn, Evenement(id="demande", type="soutenance_ajoutee", soutenance=s))
+    t0 = time.perf_counter()
+    plan, info = solveur(sc, limite_s=limite_s)
+    a = plan.affectations.get(s.id)
+    return {"methode": "solveur exact OR-Tools, agenda officiel seulement", "placee": a is not None,
+            "slot": a.slot if a else None, "creneau": slot_label(a.slot) if a else None,
+            "jury": [{"id": j, "nom": scn.prof(j).nom} for j in a.jury] if a else [],
+            "notes_violees": violations_notes(scn, a, s) if a else [],
+            "notes_concernees": notes_concernees(scn, s), "statut": info.get("statut"),
+            "duree_s": round(time.perf_counter() - t0, 2)}
+
+
 def _nouvel_id(scn: Scenario) -> str:
     n = max((int(s.id[1:]) for s in scn.soutenances if s.id[1:].isdigit()), default=0) + 1
     return f"E{n:02d}"
 
 
 async def demander(scn: Scenario, arch: str, demande: dict, llm_mode: str = "reel", bus: Bus | None = None,
-                   port_base: int | None = None, modele: str = "qwen3:8b", graine: int = 42,
+                   port_base: int | None = None, modele: str = MODELE, graine: int = 42,
                    transport: str = "http") -> dict:
     if arch not in ("p2p", "orchestrateur"):
         raise ValueError("la démo « demande » compare pair-à-pair et orchestrateur")
@@ -254,7 +289,8 @@ async def demander(scn: Scenario, arch: str, demande: dict, llm_mode: str = "ree
     bus = bus or Bus(run_id, RUNS_DIR / run_id)
     cfg = LLMConfig(modele=modele, graine=graine)
     vrai = OllamaLLM(cfg) if llm_mode == "reel" else FakeLLM(cfg)
-    ctx = Ctx(scn=scn, arch=arch, llm=FakeLLM(cfg, delai=False), bus=bus)
+    officiel = scn  # agenda officiel, jamais modifié : sert à juger le respect des notes privées
+    ctx = Ctx(scn=scn.model_copy(deep=True), arch=arch, llm=FakeLLM(cfg, delai=False), bus=bus, assouplir=False)
     serveurs = Serveurs()
     resultat: dict = {"run_id": run_id, "arch": arch, "scenario": scn.id, "titre": scn.titre, "llm": llm_mode,
                       "modele": cfg.modele if llm_mode == "reel" else "faux", "graine": graine, "demo": "demande",
@@ -283,6 +319,7 @@ async def demander(scn: Scenario, arch: str, demande: dict, llm_mode: str = "ree
 
         # 2. la demande, négociée avec le vrai modèle
         ctx.llm = vrai
+        ctx.assouplir = True  # le dernier recours n'est ouvert que pour la demande
         s = Soutenance(id=_nouvel_id(ctx.scn), etudiant=demande["etudiant"], sujet=demande["sujet"],
                        domaine=demande["domaine"], tuteur=demande["tuteur"], jour=demande.get("jour"))
         quand = f" {JOURS_LABEL[s.jour]}" if s.jour else ""
@@ -309,6 +346,8 @@ async def demander(scn: Scenario, arch: str, demande: dict, llm_mode: str = "ree
                 jury.append({"id": pid, "nom": pr.nom, "niveau": pr.niveau(s.domaine), "expert": pr.expert(s.domaine),
                              "preferences": preferences_jure(ctx.scn, ctx.planning, pid, a.slot)})
         prefs = [x for j in jury for x in j["preferences"]]
+        notes_violees = violations_notes(officiel, a, s) if a else []
+        deblocages = deblocages_utilises(officiel, a, s) if a else []
         diag = None if a else diagnostic(ctx.scn, ctx.planning, ctx.scn.soutenance(s.id))
         salle = next((x.nom for x in ctx.scn.salles if a and x.id == a.salle), None)
         resultat["demande_resultat"] = rd = {
@@ -323,6 +362,8 @@ async def demander(scn: Scenario, arch: str, demande: dict, llm_mode: str = "ree
             "replis": apres["replis"] - avant["replis"],
             "infos_privees": apres["revele_expositions"] - avant["revele_expositions"],
             "violations": apres["violations"],
+            "notes_violees": notes_violees, "deblocages": deblocages,
+            "notes_en_jeu": bool(notes_violees or deblocages or notes_concernees(officiel, s)),
             "semaine": {"placees": apres["placees"], "soutenances": apres["soutenances"]},
         }
         bus.emit("demande_resultat", **rd)

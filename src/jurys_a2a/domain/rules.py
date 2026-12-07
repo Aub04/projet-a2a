@@ -210,11 +210,12 @@ def options_soutenance(scn: Scenario, planning: Planning, sid: str, interdits: s
                        limite: int | None = None) -> list[Affectation]:
     """Toutes les affectations (jury, créneau) faisables pour la soutenance compte tenu du planning actuel,
     triées de la meilleure à la moins bonne selon des critères simples (expertise, charge). La salle n'est pas
-    choisie ici (il suffit qu'il en reste une)."""
+    choisie ici (il suffit qu'il en reste une). `interdits` : couples (enseignant, créneau) ou (enseignant,
+    soutenance) écartés après une objection."""
     s = scn.soutenance(sid)
     occ = occupations(scn, planning, sauf=sid)
     ch = charges(planning, sauf=sid)
-    candidats = [p for p in scn.profs if p.id != s.tuteur and ch[p.id] < p.max_jurys]
+    candidats = [p for p in scn.profs if p.id != s.tuteur and ch[p.id] < p.max_jurys and (p.id, sid) not in interdits]
     out = []
     for slot in scn.slots:
         if not s.accepte(slot):

@@ -177,3 +177,11 @@ body.actif .segments { margin-top: 0; }
   .demande { margin-top: 24px; }
   .fil { height: clamp(200px, calc(100vh - 480px), 340px); }
 }
+
+/* notes privées et comparaison sans IA */
+.sans-ia { margin: 0 0 30px; padding: 14px 16px; border: 1px solid var(--ligne); }
+.sans-ia h2 { font-size: 18px; margin: 0 0 6px; }
+.sans-ia p { margin: 0; font-size: 15px; }
+.sans-ia ul { margin: 6px 0 0; padding-left: 20px; }
+.sans-ia .ko { color: var(--rouge); font-weight: 600; }
+.note-privee { font-style: italic; }
