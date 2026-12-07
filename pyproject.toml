@@ -27,9 +27,6 @@ dev = [
 requires = ["uv_build>=0.13.6,<0.14.0"]
 build-backend = "uv_build"
 
-[tool.uv]
-find-links = ["../wheelhouse"]
-
 [tool.pytest.ini_options]
 testpaths = ["tests"]
 asyncio_mode = "auto"
