@@ -79,7 +79,7 @@ class Carte {
   }
 
   ecouter() {
-    this.es = new EventSource(`/api/runs/${this.rid}/flux?depuis=${this.recus}`);
+    this.es = new EventSource(`/api/demande/${this.rid}/flux?depuis=${this.recus}`);
     this.es.onmessage = (e) => this.recevoir(JSON.parse(e.data));
     this.es.onerror = () => { // coupure : on reprend là où on en était (sans rejouer le début)
       this.es.close();

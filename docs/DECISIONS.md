@@ -152,3 +152,20 @@ coût le plus fiable.
 
 En pair-à-pair, E09 (IA) n'est pas placée : Mme Martin, seule experte IA disponible en dehors de la tutrice, a
 rempli ses 4 jurys ailleurs, et aucun agent n'a la vue d'ensemble pour le prévoir.
+
+## 7 décembre 2026 : campagne interrompue, on garde 8 scénarios
+
+La campagne de nuit (21 scénarios de test, 2 répétitions) a été arrêtée par le système pendant la nuit, faute de
+mémoire. 8 scénarios ont été joués une fois par chaque architecture (31 exécutions). Deux corrections ont suivi :
+le transport HTTP n'utilise plus de connexions persistantes (des connexions périmées faisaient échouer des messages
+sous Windows) et la reprise refait les exécutions en panne. Décision du groupe : ne pas relancer, garder les 8
+scénarios et le dire tel quel dans le rapport et les diapos (une passe, 3 pannes côté orchestrateur).
+
+## 7 décembre 2026 : une seule interface, la démonstration « Organiser une soutenance »
+
+Le Labo (cinq onglets, graphe, journal, campagne) était jugé trop chargé pour un jury qui découvre le sujet. Il est
+remplacé par une seule page : on tape une soutenance (étudiant, sujet, jour), le modèle lit la phrase, puis le
+pair-à-pair et l'orchestrateur la négocient en direct sur une semaine qui compte déjà 9 soutenances. Toutes les
+mesures sont réunies dans un tableau, chacune avec sa définition et le fichier qui la calcule. Pour cela, une
+soutenance peut désormais imposer son jour (`Soutenance.jour`). Style volontairement simple : fond blanc, traits
+fins, deux couleurs. Les traces complètes restent dans `runs/`.

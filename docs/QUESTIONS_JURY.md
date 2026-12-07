@@ -1,6 +1,6 @@
 # Questions probables de la tutrice et du jury
 
-Réponses courtes, à dire avec vos mots. Entre crochets : où le montrer (fichier du code, onglet du Labo, rapport).
+Réponses courtes, à dire avec vos mots. Entre crochets : où le montrer (fichier du code, page de démonstration, rapport).
 
 ## Le sujet
 
@@ -26,7 +26,7 @@ sait qu'une solution existe toujours, et le solveur exact calcule le meilleur r�
 Oui, avec le SDK officiel `a2a-sdk` 1.3.0 (spécification A2A 1.0). Chaque agent est un vrai serveur HTTP sur son
 propre port, avec sa carte d'agent publiée à `/.well-known/agent-card.json` (nom, description, compétences). Les
 agents s'envoient de vraies requêtes JSON-RPC `SendMessage` contenant des données JSON. On peut ouvrir la carte d'un
-agent dans le navigateur pendant une exécution. [src/jurys_a2a/a2a_layer.py ; Labo : cliquer sur un agent]
+agent dans le navigateur pendant une exécution. [src/jurys_a2a/a2a_layer.py ; pendant une démonstration : http://127.0.0.1:9401/.well-known/agent-card.json]
 
 **Pourquoi A2A plutôt que des appels de fonctions ?**
 A2A rend chaque agent indépendant : il pourrait tourner sur une autre machine, avec un autre modèle, écrit par une
@@ -36,7 +36,7 @@ qu'on leur envoie.
 **Qu'est-ce qu'il y a dans un message ?**
 Un message A2A contient une partie « données » au format JSON : `{type, de, a, contenu}`. Par exemple
 `{"type": "candidature", "de": "martin", "a": "ndiaye", "contenu": {"soutenance": "E09", "creneaux": ["lun-11", …],
-"motif": "…"}}`. [Labo, mode Soutenance : cliquer sur une bulle]
+"motif": "…"}}`. [runs/<démonstration>/trace.jsonl, lignes `"kind": "message"`]
 
 ## Les deux architectures
 
@@ -105,7 +105,7 @@ mesurables (matin, éviter une demi-journée, maximum par jour, enchaîner sur u
 enseignants. 100 % = toutes respectées. [src/jurys_a2a/domain/rules.py `satisfaction_prof`]
 
 **Messages A2A.** Chaque requête et chaque réponse entre deux agents compte pour un message. Les messages de
-l'horloge de la simulation (démarrer, annoncer un imprévu) ne sont pas comptés. Le détail par type est dans le Labo.
+l'horloge de la simulation (démarrer, annoncer un imprévu) ne sont pas comptés. Le détail par type est dans `resultat.json` (champ `par_type`).
 [src/jurys_a2a/bus.py]
 
 **Informations privées révélées.** Chaque fois qu'un agent doit dévoiler un de ses créneaux libres ou une de ses
@@ -136,9 +136,9 @@ montre si les résultats sont stables.
 
 | Question | Où |
 | --- | --- |
-| « Montrez-moi un vrai message A2A » | Labo, mode Soutenance, cliquer sur une bulle |
-| « Montrez-moi ce que le modèle a pensé » | Labo, cliquer sur une bulle 🧠 |
-| « Montrez-moi la carte d'un agent » | Labo, cliquer sur un agent du graphe |
+| « Montrez-moi un vrai message A2A » | `runs/<horodatage>_p2p_demande/trace.jsonl`, lignes `"kind": "message"` |
+| « Montrez-moi ce que le modèle a pensé » | Page de démo : la phrase en italique sous chaque ligne « IA ». En entier (question, réflexion, réponse) : lignes `"kind": "llm"` de la trace |
+| « Montrez-moi la carte d'un agent » | Pendant une démonstration : http://127.0.0.1:9401/.well-known/agent-card.json |
 | « Où est le code de la règle X ? » | `src/jurys_a2a/domain/rules.py` |
 | « Comment vous avez décidé ça ? » | `docs/DECISIONS.md`, daté et justifié |
-| « Ça marche vraiment ? » | `uv run pytest` : 33 tests |
+| « Ça marche vraiment ? » | `uv run pytest` : 25 tests |

@@ -42,7 +42,7 @@ from jurys_a2a.domain.rules import charges, occupations, options_soutenance, pro
 from jurys_a2a.llm import FakeLLM, LLMConfig, OllamaLLM
 from jurys_a2a.runner import RUNS_DIR, _planning_liste, demarrer_agents
 
-PORTS_DEMANDE = {"p2p": 9400, "orchestrateur": 9430}  # Labo : 9200, campagne : 9300, ligne de commande : 9100
+PORTS_DEMANDE = {"p2p": 9400, "orchestrateur": 9430}  # campagne : 9300, ligne de commande : 9100
 
 
 # =====================================================================================================================

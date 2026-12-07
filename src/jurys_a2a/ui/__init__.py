@@ -1,1 +1,1 @@
-"""Interface web « Labo » : suivre et tester les agents en direct."""
+"""Interface web : la démonstration « Organiser une soutenance »."""

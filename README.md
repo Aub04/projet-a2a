@@ -33,7 +33,8 @@ uv run pytest                # tests sans LLM (faux LLM), environ 30 s
 ## Lancer
 
 ```bash
-# L'interface « Labo » (démo, direct, replay, comparaison, résultats) : http://127.0.0.1:8000
+# La démonstration « Organiser une soutenance » : http://127.0.0.1:8000
+# (ajouter ?llm=faux à l'adresse pour essayer sans le modèle : réponses du code, instantanées)
 uv run python -m jurys_a2a.ui.server --ouvrir
 
 # Une exécution en ligne de commande (faux LLM : quelques secondes ; reel : qwen3:8b sur le GPU)
@@ -51,7 +52,7 @@ Architectures : `p2p`, `orchestrateur`, `glouton`, `solveur`. Scénarios : `vitr
 
 ## Résultats
 
-- `runs/<id>/` : une exécution (interface ou ligne de commande) : `trace.jsonl` (chaque message A2A, chaque appel au
+- `runs/<id>/` : une exécution (démonstration ou ligne de commande) : `trace.jsonl` (chaque message A2A, chaque appel au
   LLM avec sa question, sa réflexion et sa réponse, chaque changement du planning) et `resultat.json`.
 - `results/campagne/` : `runs.jsonl` (une ligne par exécution), `resume.md`, `resume.json`, `summary.csv`,
   `figures/*.png`, `meta.json` (machine, GPU, version d'Ollama, modèle, commit), traces complètes dans `runs/`.
@@ -73,7 +74,8 @@ src/jurys_a2a/
   bus.py                journal d'événements (trace JSONL, diffusion en direct)
   runner.py             une exécution complète (planification, imprévus, mesures)
   campagne.py           campagne de mesures, résumé et figures
-  ui/                   interface web « Labo »
+  demande.py            démonstration : lire une demande, organiser la semaine, négocier, mesurer
+  ui/                   page web de la démonstration « Organiser une soutenance »
 docs/
   DECISIONS.md          journal des décisions (dates, raisons, effet sur la comparaison)
   CONCEPTION.md         architecture du système et des deux protocoles
