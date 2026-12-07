@@ -29,6 +29,8 @@ from datetime import datetime, timedelta
 from pathlib import Path
 
 import httpx
+from a2a.client.errors import A2AClientError
+from a2a.utils.errors import A2AError
 
 from jurys_a2a.bus import Bus
 from jurys_a2a.domain.generator import charger, hash_split
@@ -137,18 +139,18 @@ async def campagne(split: str, archs: list[str], repetitions: int, llm: str, dos
         if d.get("duree_s"):
             durees[d["arch"]].append(d["duree_s"])
     etat = {"debut": datetime.now().isoformat(timespec="seconds"), "split": split, "total": len(taches),
-            "faits": sum(_cle(s.id, a, r) in faits for s, a, r in taches), "en_cours": None, "pannes": 0,
+            "faits": sum(_cle(s.id, a, r) in faits and not faits[_cle(s.id, a, r)].get("erreur") for s, a, r in taches), "en_cours": None, "pannes": 0,
             "llm": llm, "modele": modele}
     _ecrire_etat(dossier, etat)
     with (dossier / "runs.jsonl").open("a", encoding="utf-8") as out:
         for s, a, rep in taches:
             cle = _cle(s.id, a, rep)
-            if cle in faits:
-                continue
+            if cle in faits and not faits[cle].get("erreur"):
+                continue  # une exécution en erreur est refaite à la reprise
             if max_heures and time.time() - t0 > max_heures * 3600:
                 print(f"limite de {max_heures} h atteinte : arrêt propre (relancer la commande pour reprendre)")
                 break
-            restant = [(x, y) for x, y, z in taches if _cle(x.id, y, z) not in faits]
+            restant = [(x, y) for x, y, z in taches if _cle(x.id, y, z) not in faits or faits[_cle(x.id, y, z)].get("erreur")]
             est = sum(statistics.mean(durees[y]) if durees[y] else 300 for _, y in restant)
             etat.update(en_cours={"scenario": s.id, "arch": a, "repetition": rep, "depuis": datetime.now().isoformat(timespec="seconds")},
                         estimation_fin=(datetime.now() + timedelta(seconds=est)).isoformat(timespec="minutes"))
@@ -158,7 +160,8 @@ async def campagne(split: str, archs: list[str], repetitions: int, llm: str, dos
                 try:
                     r = await _une(s, a, rep, llm, dossier, modele)
                     break
-                except (httpx.ConnectError, OSError, TimeoutError, asyncio.TimeoutError) as e:
+                except (httpx.ConnectError, OSError, TimeoutError, asyncio.TimeoutError, A2AClientError, A2AError) as e:
+                    # pannes de transport ou d'Ollama (mémoire saturée…) : on refait l'exécution entière
                     etat["pannes"] += 1
                     print(f"panne ({type(e).__name__}: {e}), nouvel essai dans 30 s", flush=True)
                     await asyncio.sleep(30)

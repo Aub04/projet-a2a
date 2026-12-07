@@ -131,7 +131,11 @@ class HttpTransport(Transport):
     def __init__(self, bus: Bus, resume: ResumeFn, urls: dict[str, str]):
         super().__init__(bus, resume)
         self.urls = urls
-        self.http = httpx.AsyncClient(timeout=httpx.Timeout(None), limits=httpx.Limits(max_connections=200))
+        # Pas de connexion réutilisée (keep-alive) : sous Windows, réutiliser une connexion restée inactive pendant
+        # une longue décision du LLM peut tomber au moment où le serveur la ferme (« Network communication error »
+        # vu dans la campagne du 06/12). Une connexion locale neuve par message coûte moins d'une milliseconde.
+        self.http = httpx.AsyncClient(timeout=httpx.Timeout(None),
+                                      limits=httpx.Limits(max_connections=200, max_keepalive_connections=0))
         self._clients: dict[str, Any] = {}
         self._verrou = asyncio.Lock()
 
