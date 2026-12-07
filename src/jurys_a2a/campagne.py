@@ -33,6 +33,7 @@ from a2a.client.errors import A2AClientError
 from a2a.utils.errors import A2AError
 
 from jurys_a2a.bus import Bus
+from jurys_a2a.config import MODELE, OLLAMA
 from jurys_a2a.domain.generator import charger, hash_split
 from jurys_a2a.llm import LLMConfig
 from jurys_a2a.runner import RACINE, executer
@@ -70,8 +71,8 @@ def _meta(llm: str, modele: str) -> dict:
             "commit": cmd("git", "-C", str(RACINE), "rev-parse", "--short", "HEAD"),
             "gpu": cmd("nvidia-smi", "--query-gpu=name,memory.total,driver_version", "--format=csv,noheader")}
     try:
-        meta["ollama"] = httpx.get("http://localhost:11434/api/version", timeout=5).json().get("version")
-        tags = httpx.get("http://localhost:11434/api/tags", timeout=5).json().get("models", [])
+        meta["ollama"] = httpx.get(f"{OLLAMA}/api/version", timeout=5).json().get("version")
+        tags = httpx.get(f"{OLLAMA}/api/tags", timeout=5).json().get("models", [])
         meta["modele_digest"] = next((m["digest"] for m in tags if m["name"] == modele), None)
     except Exception:  # noqa: BLE001
         meta["ollama"] = None
@@ -451,7 +452,7 @@ def main() -> None:
     ap.add_argument("--archs", nargs="+", default=["p2p", "orchestrateur", "glouton", "solveur"])
     ap.add_argument("--repetitions", type=int, default=2)
     ap.add_argument("--llm", choices=["reel", "faux"], default="reel")
-    ap.add_argument("--modele", default="qwen3:8b")
+    ap.add_argument("--modele", default=MODELE, help="par défaut : config.toml")
     ap.add_argument("--dossier", default=None)
     ap.add_argument("--max-heures", type=float, default=None)
     ap.add_argument("--pilote", action="store_true")

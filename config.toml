@@ -1,0 +1,9 @@
+# Configuration du projet Jurys A2A. Modifier ici suffit : le code, la démonstration et la campagne relisent ce
+# fichier à chaque lancement. Les variables d'environnement JURYS_MODELE et JURYS_OLLAMA, si elles existent, passent
+# avant ce fichier (pratique pour un essai ponctuel).
+
+[llm]
+# Nom du modèle dans Ollama (à télécharger avant : ollama pull <modele>).
+modele = "qwen3:8b"
+# Adresse du serveur Ollama.
+ollama = "http://localhost:11434"

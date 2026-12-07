@@ -17,6 +17,7 @@ from pathlib import Path
 from jurys_a2a.a2a_layer import HOTE, HttpTransport, MemoireTransport, Serveurs, application, carte
 from jurys_a2a.agents import Ctx, OrchestrateurAgent, ProfAgent, SallesAgent
 from jurys_a2a.bus import Bus
+from jurys_a2a.config import MODELE
 from jurys_a2a.domain.models import Evenement, Planning, Scenario, appliquer_evenement
 from jurys_a2a.domain.reference import glouton, solveur
 from jurys_a2a.domain.rules import attribuer_salles, metriques, problemes_affectation
@@ -114,7 +115,7 @@ async def demarrer_agents(ctx: Ctx, scn: Scenario, arch: str, transport: str, po
 
 async def executer(scn: Scenario, arch: str, llm_mode: str = "faux", bus: Bus | None = None, controle: Controle | None = None,
                    imprevus: str = "auto", graine: int = 42, transport: str = "http", port_base: int = 9100,
-                   modele: str = "qwen3:8b", llm_cfg: LLMConfig | None = None, ecrire: bool = True) -> dict:
+                   modele: str = MODELE, llm_cfg: LLMConfig | None = None, ecrire: bool = True) -> dict:
     if arch not in ARCHS:
         raise ValueError(f"architecture inconnue {arch}")
     run_id = bus.run_id if bus else nouvel_id(arch, scn.id)

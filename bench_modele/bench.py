@@ -20,7 +20,16 @@ from pathlib import Path
 sys.path.insert(0, str(Path(__file__).parent))
 from cases import build_cases  # noqa: E402
 
-HOST = "http://localhost:11434"
+def _config_ollama() -> str:
+    """Adresse d'Ollama lue dans config.toml (racine du dépôt), comme le reste du projet."""
+    import os
+    import tomllib
+    f = Path(__file__).resolve().parents[1] / "config.toml"
+    llm = tomllib.loads(f.read_text(encoding="utf-8")).get("llm", {}) if f.exists() else {}
+    return (os.environ.get("JURYS_OLLAMA") or llm.get("ollama") or "http://localhost:11434").rstrip("/")
+
+
+HOST = _config_ollama()
 OUT = Path(__file__).parent / "resultats"
 
 
