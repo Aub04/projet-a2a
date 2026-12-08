@@ -15,8 +15,11 @@ Une seule page : « Organiser une soutenance ».
 3. Lancer la démonstration et l'ouvrir en plein écran (F11) :
 
    ```bash
-   uv run python -m jurys_a2a.ui.server --ouvrir
+   uv run python -m jurys_a2a.ui.server --scenario vitrine --ouvrir
    ```
+
+   La soutenance se fait sur la semaine « vitrine », celle que racontent les diapos 9 et 10. Sans l'option, le serveur
+   prend la semaine « confidentiel » (notes privées), où les deux cas de la démo se terminent autrement.
 
 4. Essai à blanc, sans le modèle : ouvrir http://127.0.0.1:8000/?llm=faux et cliquer sur le premier exemple. Les deux
    colonnes doivent se remplir en une seconde. Revenir ensuite sur http://127.0.0.1:8000/ (vrai modèle).
@@ -27,9 +30,9 @@ Une seule page : « Organiser une soutenance ».
 | --- | --- | --- | --- |
 | 0:00 | Diapo | le problème | « Nos agents ont organisé une session de soutenances comme celle que vous vivez. » |
 | 1:00 | Page d'accueil, « Les enseignants » | les 8 enseignants, leurs expertises et préférences | Chaque enseignant a son agent IA, un vrai serveur A2A. Ses préférences sont privées : il ne les confie qu'à son agent. La semaine compte déjà 9 soutenances. |
-| 1:30 | Exemple « Inès Dubois, cybersécurité, mardi », « Comparer les deux » | la ligne de compréhension, puis les deux colonnes | Le modèle a lu la phrase (étudiant, domaine, jour, tuteur). À gauche, le tuteur demande à ses 7 collègues qui peut juger ; chacun répond avec son IA. À droite, l'orchestrateur propose, les personnes concernées relisent. Environ 40 secondes. |
+| 1:30 | Exemple « Inès Dubois, cybersécurité, mardi », « Comparer les deux » | la ligne de compréhension, puis les deux colonnes | Le modèle a lu la phrase (étudiant, domaine, jour, tuteur). À gauche, le tuteur demande à ses 7 collègues qui peut juger ; chacun répond avec son IA. À droite, l'orchestrateur propose, les personnes concernées relisent. De 30 s (pair-à-pair) à 1 min 30 (orchestrateur). |
 | 2:30 | Résultat et bilan | jour, salle, jury ; le tableau de bord en bas (une case par mesure, une barre par architecture) | Même résultat, coûts différents : plus de messages et des informations privées dévoilées en pair-à-pair. Cliquer sur « source » pour montrer d'où vient un chiffre ; « Voir toutes les mesures en tableau » pour le détail. |
-| 3:30 | Exemple « Yanis Morel, cybersécurité, lundi » | les deux colonnes | Le cas difficile : environ 2 min 30. Pendant que ça tourne, ouvrir « Comment ça marche » (bouton en haut à droite). |
+| 3:30 | Exemple « Yanis Morel, cybersécurité, lundi » | les deux colonnes | Le cas difficile : un peu moins de 2 min. Pendant que ça tourne, ouvrir « Comment ça marche » (bouton en haut à droite). |
 | 6:00 | Résultat | le pair-à-pair échoue, l'orchestrateur réussit | Le pair-à-pair explique pourquoi (expert absent, autre expert au maximum de jurys). L'orchestrateur voit tout le planning : il déplace d'autres soutenances pour libérer un juré. |
 | 6:30 | Diapos | résultats sur 8 sessions complètes | Une demande ne suffit pas pour conclure : voici les mesures sur des semaines entières, face à l'optimum du solveur. |
 | 8:30 | Diapo | conclusion | Quand choisir l'un ou l'autre. |
