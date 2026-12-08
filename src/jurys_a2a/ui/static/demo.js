@@ -236,6 +236,10 @@ class Carte {
       this.ligne({ qui: ev.prof, ia: true, quoi: `Relit ses notes privées et se libère exceptionnellement : ${heures(ev.creneaux || [])}.`, citation: ev.motif || null });
       return;
     }
+    if (ev.nom === "relais") {
+      this.note(`${this.nom(ev.prof)} est expert et libre, mais a déjà son maximum de jurys : il demande directement à ses collègues de le remplacer dans un de ses jurys.`);
+      return;
+    }
     if (ev.nom === "dernier recours") { this.note("Aucun jury possible avec les agendas officiels : l’orchestrateur demande qui peut se libérer."); return; }
     if (ev.nom === "escalade") this.ligne({ qui: ev.par, quoi: "Aucun jury complet trouvé : le cas est signalé à un humain.", alerte: true });
     else if (ev.nom === "maintien") this.note("Objection notée, mais aucune autre solution : le jury est maintenu.");
@@ -269,7 +273,7 @@ class Carte {
 
   // qui a décidé du contenu de ce message : le modèle (et en combien de temps) ou le code ?
   decideur(m) {
-    if (["candidature", "declin", "avis", "assouplissement"].includes(m.type)) {
+    if (["candidature", "declin", "avis", "assouplissement", "relais_accepte", "relais_refuse"].includes(m.type)) {
       const p = this.ia[m.de];
       delete this.ia[m.de];
       return p ? { ia: true, duree: p.duree } : { ia: false };
@@ -370,6 +374,14 @@ class Carte {
         const n = Object.values(c.salles || {}).filter(Boolean).length;
         return { quoi: `${n} salle${n > 1 ? "s" : ""} réservée${n > 1 ? "s" : ""}.` };
       }
+      case "demande_relais":
+        return { quoi: `J’ai déjà mon maximum de jurys. Peux-tu me remplacer comme juré ${d}, ${creneau(c.slot)} ? Je pourrais alors être l’expert ${commeDe(this.prenom(this.sid()))}.` };
+      case "relais_accepte": return { quoi: `Oui, je te remplace comme juré ${d}, ${creneau(c.slot)}.`, citation: c.motif };
+      case "relais_refuse":
+        return dec.ia ? { quoi: "Non, je ne peux pas te remplacer.", citation: c.motif } : { quoi: `Non : ${c.motif || "pas possible"}.` };
+      case "changement_jure": return { quoi: `${this.nom(c.entrant)} me remplace comme juré ${d}, ${creneau(c.slot)}. C’est bon pour toi ?` };
+      case "changement_accepte": return { quoi: `C’est noté : ${this.nom(c.entrant)} remplace ${this.nom(c.sortant)} comme juré ${d}.` };
+      case "changement_refuse": return { quoi: `Pas possible : ${c.motif || "le jury a changé"}.`, alerte: true };
       case "demande_assouplissement": return { quoi: `Aucun jury possible : peux-tu te libérer ${heures(c.creneaux)} ?` };
       case "assouplissement":
         return (c.creneaux || []).length ? { quoi: `Oui, je me libère : ${heures(c.creneaux)}.` } : { quoi: "Non, je ne peux pas me libérer." };
@@ -399,6 +411,9 @@ class Carte {
       case "acceptation": R.etat(m.de, "accepte", "candidat"); break;
       case "refus": R.etat(m.de, "refuse", "objecte"); break;
       case "proposition": R.etat(m.a, "relit", null); break;
+      case "demande_relais": R.etat(m.a, "", null); break;
+      case "relais_accepte": R.etat(m.de, "peut remplacer", "candidat"); break;
+      case "relais_refuse": R.etat(m.de, "ne peut pas", "decline"); break;
       case "avis": R.etat(m.de, c.accepte ? "d’accord" : "objecte", c.accepte ? "accord" : "objecte"); break;
       case "salle_reservee": R.etat("salles", c.nom_salle || c.salle || "", null); break;
       default: break;
@@ -417,7 +432,7 @@ class Carte {
         ? `Préférences des jurés : ${r.preferences_respectees} sur ${r.preferences_total} respectée${r.preferences_respectees > 1 ? "s" : ""}.`
         : "Les jurés n’avaient pas de préférence sur ce créneau.";
       const lib = (r.deblocages || []).map((x) => ` ${court(x.nom)} s’est libéré${x.nom.startsWith("Mme") ? "e" : ""} grâce à sa note privée.`).join("");
-      const depl = r.deplacees?.length ? ` ${r.deplacees.length} autre${r.deplacees.length > 1 ? "s" : ""} soutenance${r.deplacees.length > 1 ? "s" : ""} déplacée${r.deplacees.length > 1 ? "s" : ""} pour faire de la place.` : "";
+      const depl = r.deplacees?.length ? ` ${r.deplacees.length} autre${r.deplacees.length > 1 ? "s" : ""} soutenance${r.deplacees.length > 1 ? "s" : ""} modifiée${r.deplacees.length > 1 ? "s" : ""} pour faire de la place.` : "";
       s.className = "issue ok";
       s.innerHTML = `<p class="label">Soutenance organisée</p><p class="quand">${esc(majuscule(creneau(r.slot)))}</p>
         <p class="ou">${esc(r.salle || "")}</p><p class="jury">Jury : ${esc(liste(jury))}. ${esc(prefs)}${esc(depl)}${esc(lib)}</p>`;
@@ -521,7 +536,7 @@ const MESURES = [
     aide: ["Certains enseignants ont confié à leur seul agent des informations absentes de l’agenda officiel : un conflit d’intérêts, une absence non déclarée, un créneau qu’ils peuvent libérer en dernier recours. Ni l’orchestrateur ni un solveur ne les voient.",
       "Le programme vérifie après coup, avec la version codée de ces notes (cachée aux agents), si le jury retenu en ignore une. Un solveur qui n’a que l’agenda officiel ne peut pas les respecter, sauf par hasard.",
       "src/jurys_a2a/domain/notes.py (fonction violations_notes)"] },
-  { cle: "deplacees", titre: "Autres soutenances déplacées", fmt: (r) => nombre(r.deplacees.length), val: (r) => r.deplacees.length, mieux: "bas",
+  { cle: "deplacees", titre: "Autres soutenances modifiées", fmt: (r) => nombre(r.deplacees.length), val: (r) => r.deplacees.length, mieux: "bas",
     tuile: "barres", gagne: (a, x) => (x === Infinity ? `<b>${ARCH[a].titre}</b> ne déplace personne.` : `<b>${ARCH[a].titre}</b> en déplace moins.`),
     aide: ["Soutenances déjà prévues dont le créneau ou le jury a changé pour faire de la place à la nouvelle.",
       "Seul l’orchestrateur, qui voit tout le planning, peut déplacer une soutenance existante.",
@@ -765,14 +780,6 @@ function aide(cle, s) {
   ouvrir("#aide");
 }
 
-function remplirEquipe() {
-  $("#equipe-intro").textContent = `La semaine compte déjà ${contexte.nb_soutenances} soutenances, du lundi au mercredi, dans ${contexte.salles.length} salles. Une soutenance n’est possible que si un expert du sujet est libre au même moment que le tuteur.`;
-  $("#equipe-liste").innerHTML = contexte.profs.map((p) => `<li><div class="nom">${esc(p.nom)}</div>
-    <div class="exp">Expert : ${esc(p.expertises.join(", ") || "aucun domaine")} · au plus ${p.max_jurys} jurys</div>
-    ${p.preferences.length ? `<div class="pref">Préférences privées : ${esc(p.preferences.join(" ; "))}</div>` : ""}
-    ${(p.notes || []).map((n) => `<div class="pref note-privee">Note privée (seul son agent la lit) : « ${esc(n)} »</div>`).join("")}</li>`).join("");
-}
-
 // --- formulaire ----------------------------------------------------------------------------------------------------
 function verrouiller(oui) {
   $("#texte").disabled = oui;
@@ -799,7 +806,7 @@ function choisirLLM(valeur) {
   history.replaceState(null, "", url);
 }
 
-async function soumettre(texte) {
+async function soumettre(texte, { relais = false, note = false } = {}) {
   texte = texte.trim();
   if (!texte) return;
   session?.fermer();
@@ -822,8 +829,10 @@ async function soumettre(texte) {
     if (d.erreur) throw new Error(d.erreur);
     const morceaux = [`<strong>${esc(d.etudiant)}</strong>`, esc(`« ${d.sujet} »`), esc(majuscule(d.domaine_label)),
       esc(majuscule(d.jour_label)), esc(`tuteur : ${court(d.tuteur_nom)}`)];
-    $("#compris").innerHTML = `${morceaux.join('<span class="sep">·</span>')}${d.remarques?.length ? `<span class="remarque">${esc(d.remarques.join(" ; "))}</span>` : ""}`;
-    const r = await post("/api/demande/lancer", { demande: d, archs, llm });
+    const remarques = [...(d.remarques || []), ...(relais ? ["pair-à-pair : échanges entre collègues autorisés"] : []),
+      ...(note ? ["M. Leroy a confié à son agent une note privée, absente de l’agenda officiel"] : [])];
+    $("#compris").innerHTML = `${morceaux.join('<span class="sep">·</span>')}${remarques.length ? `<span class="remarque">${esc(remarques.join(" ; "))}</span>` : ""}`;
+    const r = await post("/api/demande/lancer", { demande: d, archs, llm, relais, note_privee: note });
     if (moi !== essai) { post("/api/demande/arreter", {}); return; } // arrêtée pendant le lancement
     if (r.erreur) throw new Error(r.erreur);
     session = new Session(r.demande, r.runs, r.reference);
@@ -848,14 +857,19 @@ function nouvelle() {
 }
 
 function afficherExemples(items) {
-  $("#exemples").innerHTML = items.map((e) => `<button type="button" class="exemple">${esc(e)}</button>`).join("");
+  $("#exemples").innerHTML = items.map((e) => {
+    const x = typeof e === "string" ? { texte: e } : e;
+    const relais = x.relais ? ' data-relais="1" title="Pair-à-pair avec échanges entre collègues : un expert qui a son maximum de jurys peut demander à un collègue de le remplacer"' : "";
+    const note = x.note_privee ? ' data-note="1"' : "";
+    return `<button type="button" class="exemple" data-texte="${esc(x.texte)}"${relais}${note}>${esc(x.libelle || x.texte)}</button>`;
+  }).join("");
 }
 
 async function init() {
   afficherExemples(EXEMPLES);
   $("#exemples").addEventListener("click", (e) => {
     const b = e.target.closest(".exemple");
-    if (b) { $("#texte").value = b.textContent; soumettre(b.textContent); }
+    if (b) { $("#texte").value = b.dataset.texte; soumettre(b.dataset.texte, { relais: b.dataset.relais === "1", note: b.dataset.note === "1" }); }
   });
   $("#form").addEventListener("submit", (e) => { e.preventDefault(); soumettre($("#texte").value); });
   document.querySelectorAll("#choix-archs button").forEach((b) => b.addEventListener("click", () => {
@@ -866,7 +880,6 @@ async function init() {
   choisirLLM(llm);
   $("#arreter").addEventListener("click", arreter);
   $("#nouvelle").addEventListener("click", nouvelle);
-  $("#ouvrir-equipe").addEventListener("click", () => ouvrir("#equipe"));
   $("#ouvrir-comment").addEventListener("click", () => ouvrir("#comment"));
   $("#voile").addEventListener("click", fermerFeuilles);
   document.querySelectorAll("[data-fermer]").forEach((b) => b.addEventListener("click", fermerFeuilles));
@@ -874,7 +887,6 @@ async function init() {
   try {
     contexte = await (await fetch("/api/demande/contexte")).json();
     $("#contexte").textContent = `Cette semaine : ${contexte.nb_soutenances} soutenances déjà prévues, ${contexte.profs.length} enseignants, ${contexte.salles.length} salles, du lundi au mercredi.`;
-    remplirEquipe();
     if (contexte.exemples?.length) afficherExemples(contexte.exemples);
     if (contexte.modele) {
       $("#modele").textContent = contexte.modele;

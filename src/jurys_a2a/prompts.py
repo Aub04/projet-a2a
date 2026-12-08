@@ -256,6 +256,32 @@ def assouplissement(p: Prof, s: Soutenance, demandeur: str, bloques: list[str], 
     return q, schema, defaut, valider
 
 
+def relais(p: Prof, s: Soutenance, slot: str, demandeur: str, co_jure: str, pour: str, jurys: dict[str, str],
+           oracle: bool = False):
+    """Option « échanges entre collègues » (démo, pair-à-pair) : un collègue à son maximum de jurys demande à
+    l'enseignant de le remplacer dans un de ses jurys, pour pouvoir être l'expert d'une autre soutenance.
+    `oracle` : voir `candidature`."""
+    q = (
+        f"{demandeur} a atteint son maximum de jurys. Pour pouvoir être l'expert de la soutenance de {pour}, qui n'a "
+        f"aucun autre jury possible, il ou elle te demande de le ou la remplacer dans un de ses jurys : soutenance "
+        f"{s.id} de {s.etudiant}, « {s.sujet} » (domaine : {dom(s.domaine)}), {slot_label(slot)}, avec {co_jure}.\n"
+        f"Jurys déjà acceptés par ton enseignant(e) : {_jurys_txt(jurys)} ({len(jurys)} sur {p.max_jurys} au "
+        "maximum). Le système a vérifié que ton enseignant(e) est libre à ce créneau et peut prendre ce jury.\n\n"
+        "Acceptes-tu ce remplacement ? Refuse seulement si cela va contre une préférence du profil"
+        + (" ou une note privée" if p.notes else "") + ", et dis laquelle. Sinon, accepte : c'est ce qui permet "
+        "à la session de se tenir."
+    )
+    schema = {"type": "object", "properties": {"accepte": {"type": "boolean"}, "motif": {"type": "string"}},
+              "required": ["accepte", "motif"]}
+    if oracle and (slot in creneaux_caches(p) or refus(p, s)):
+        defaut = {"accepte": False, "motif": "je ne suis pas réellement disponible pour ce jury"}
+    elif score_creneau(p, slot, jurys) < -2:  # demi-journée à éviter, ou déjà assez de jurys ce jour-là
+        defaut = {"accepte": False, "motif": "ce créneau va contre mes préférences"}
+    else:
+        defaut = {"accepte": True, "motif": "je suis libre et rien dans mon profil ne s'y oppose (réponse du code)"}
+    return q, schema, defaut, None
+
+
 # --- agent orchestrateur ------------------------------------------------------------------------------------------
 
 

@@ -27,6 +27,7 @@ from jurys_a2a.agents import Ctx
 from jurys_a2a.bus import Bus
 from jurys_a2a.config import MODELE, OLLAMA
 from jurys_a2a.domain.models import (
+    NotePrivee,
     DOMAINES_LABEL,
     EXPERT_MIN,
     JOURS_LABEL,
@@ -210,6 +211,21 @@ def scenario_demo(scn: Scenario) -> Scenario:
     return s
 
 
+NOTE_LEROY = NotePrivee(
+    texte="Le lundi, je pars à 16 h pour aller chercher mon fils à la crèche. Ce n'est pas dans l'agenda de l'école : "
+          "le lundi à 16 h, je ne peux pas être dans un jury.",
+    type="indispo_cachee", creneaux=["lun-16"])
+
+
+def avec_note_privee(scn: Scenario) -> Scenario:
+    """Variante du 4e exemple de la démo : M. Leroy a confié à son agent, et à lui seul, qu'il part à 16 h le lundi.
+    Ni l'agenda officiel, ni l'orchestrateur, ni le solveur ne la voient. Elle ne touche pas la semaine de départ
+    (M. Leroy n'y a aucun jury le lundi à 16 h) ; le solveur, lui, place Yanis lundi 16 h avec M. Leroy."""
+    s = scn.model_copy(deep=True)
+    s.prof("leroy").notes = [NOTE_LEROY.model_copy()]
+    return s
+
+
 def diagnostic(scn: Scenario, planning: Planning, s: Soutenance) -> dict:
     """Pourquoi une soutenance n'a pas pu être placée, en mots simples : les jours où une solution existe encore,
     et la situation de chaque expert du domaine (et du tuteur) le jour demandé."""
@@ -266,7 +282,7 @@ def reference_sans_ia(scn: Scenario, demande: dict, limite_s: float = 10.0) -> d
                    tuteur=demande["tuteur"], jour=demande.get("jour"))
     sc = appliquer_evenement(scn, Evenement(id="demande", type="soutenance_ajoutee", soutenance=s))
     t0 = time.perf_counter()
-    plan, info = solveur(sc, limite_s=limite_s)
+    plan, info = solveur(sc, limite_s=limite_s, workers=1)  # un seul fil : même choix à chaque essai
     a = plan.affectations.get(s.id)
     return {"methode": "solveur exact OR-Tools, agenda officiel seulement", "placee": a is not None,
             "slot": a.slot if a else None, "creneau": slot_label(a.slot) if a else None,
@@ -283,7 +299,8 @@ def _nouvel_id(scn: Scenario) -> str:
 
 async def demander(scn: Scenario, arch: str, demande: dict, llm_mode: str = "reel", bus: Bus | None = None,
                    port_base: int | None = None, modele: str = MODELE, graine: int = 42,
-                   transport: str = "http") -> dict:
+                   transport: str = "http", relais: bool = False) -> dict:
+    """relais : option « échanges entre collègues » (pair-à-pair seulement), ouverte pour la demande."""
     if arch not in ("p2p", "orchestrateur"):
         raise ValueError("la démo « demande » compare pair-à-pair et orchestrateur")
     run_id = bus.run_id if bus else f"{datetime.now():%Y%m%d_%H%M%S}_{arch}_demande"
@@ -295,7 +312,8 @@ async def demander(scn: Scenario, arch: str, demande: dict, llm_mode: str = "ree
     serveurs = Serveurs()
     resultat: dict = {"run_id": run_id, "arch": arch, "scenario": scn.id, "titre": scn.titre, "llm": llm_mode,
                       "modele": cfg.modele if llm_mode == "reel" else "faux", "graine": graine, "demo": "demande",
-                      "debut": datetime.now().isoformat(timespec="seconds"), "erreur": None, "demande": demande}
+                      "debut": datetime.now().isoformat(timespec="seconds"), "erreur": None, "demande": demande,
+                      "relais": relais and arch == "p2p"}
     t0 = time.perf_counter()
     try:
         if llm_mode == "reel":
@@ -321,6 +339,7 @@ async def demander(scn: Scenario, arch: str, demande: dict, llm_mode: str = "ree
         # 2. la demande, négociée avec le vrai modèle
         ctx.llm = vrai
         ctx.assouplir = True  # le dernier recours n'est ouvert que pour la demande
+        ctx.relais = relais and arch == "p2p"
         s = Soutenance(id=_nouvel_id(ctx.scn), etudiant=demande["etudiant"], sujet=demande["sujet"],
                        domaine=demande["domaine"], tuteur=demande["tuteur"], jour=demande.get("jour"))
         quand = f" {JOURS_LABEL[s.jour]}" if s.jour else ""

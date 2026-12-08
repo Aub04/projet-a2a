@@ -40,7 +40,11 @@ ARCHS = ("p2p", "orchestrateur")
 SCENARIO_DEFAUT = "confidentiel"
 EXEMPLES = {  # demandes proposées sous le champ de saisie, propres à chaque scénario
     "confidentiel": ["Inès Dubois, cybersécurité, mardi", "Yanis Morel, cybersécurité, lundi", "Léo Fournier, IA, mardi"],
-    "vitrine": ["Inès Dubois, cybersécurité, mardi", "Léo Fournier, IA, lundi", "Yanis Morel, cybersécurité, lundi"],
+    "vitrine": ["Inès Dubois, cybersécurité, mardi", "Léo Fournier, IA, lundi", "Yanis Morel, cybersécurité, lundi",
+                # pair-à-pair avec l'option « échanges entre collègues » : un expert à son maximum se fait remplacer
+                # et une note privée de M. Leroy (part à 16 h le lundi), que le solveur ne voit pas
+                {"texte": "Yanis Morel, cybersécurité, lundi", "relais": True, "note_privee": True,
+                 "libelle": "Yanis Morel, cybersécurité, lundi + échanges entre collègues"}],
 }
 
 
@@ -57,7 +61,7 @@ async def _demander(run: dict[str, Any], transport: str) -> None:
     bus: Bus = run["bus"]
     try:
         run["resultat"] = await dm.demander(run["scenario"], run["arch"], run["demande"], run["llm"], bus,
-                                            transport=transport)
+                                            transport=transport, relais=run.get("relais", False))
     except Exception as e:  # noqa: BLE001
         run["erreur"] = f"{type(e).__name__}: {e}"
         if not bus.closed:
@@ -100,6 +104,33 @@ def create_app(runs_dir: Path | None = None, transport: str = "http", scenario_i
                        "notes": [n.texte for n in p.notes]} for p in scn.profs],
             "semaine": [{"id": x.id, "etudiant": x.etudiant, "domaine": DOMAINES_LABEL[x.domaine]} for x in scn.soutenances]})
 
+    async def page_enseignants(request: Request) -> Response:
+        return FileResponse(STATIC / "enseignants.html", headers={"Cache-Control": "no-cache"})
+
+    async def enseignants(request: Request) -> Response:
+        """Ce que l'école sait de chaque enseignant (agenda officiel), pour la page « Les enseignants ». Les notes
+        privées n'y figurent que pour la démonstration : on les montre au public, pas aux autres agents."""
+        scn = scenario()
+        variante = dm.avec_note_privee(scn) if scn.id == "vitrine" else scn  # 4e exemple de la démo
+        tutores: dict[str, list] = {}
+        for s in scn.soutenances:
+            tutores.setdefault(s.tuteur, []).append({"etudiant": s.etudiant, "domaine": DOMAINES_LABEL[s.domaine]})
+
+        def notes(pid: str) -> list[dict]:
+            propres = [{"texte": n.texte} for n in scn.prof(pid).notes]
+            deja = {n["texte"] for n in propres}
+            return propres + [{"texte": n.texte, "exemple": True} for n in variante.prof(pid).notes if n.texte not in deja]
+
+        return _json({
+            "scenario": scn.id, "titre": scn.titre, "nb_soutenances": len(scn.soutenances),
+            "jours": [{"id": j, "label": JOURS_LABEL[j]} for j in scn.jours], "heures": scn.heures,
+            "domaines": DOMAINES_LABEL,
+            "profs": [{"id": p.id, "nom": p.nom, "bio": p.bio, "max_jurys": p.max_jurys,
+                       "expertises": [{"domaine": DOMAINES_LABEL.get(d, d), "niveau": n}
+                                      for d, n in sorted(p.expertises.items(), key=lambda x: -x[1]) if n > 0],
+                       "indisponibilites": p.indisponibilites, "preferences": {"textes": p.preferences.textes()},
+                       "tutores": tutores.get(p.id, []), "notes": notes(p.id)} for p in scn.profs]})
+
     async def interpreter(request: Request) -> Response:
         body = await corps(request)
         texte = str(body.get("texte", "")).strip()
@@ -116,6 +147,8 @@ def create_app(runs_dir: Path | None = None, transport: str = "http", scenario_i
         if not archs:
             return _erreur("choisissez pair-à-pair, orchestrateur ou les deux", 400)
         scn = scenario()
+        if body.get("note_privee"):  # 4e exemple : la même semaine, plus une note privée de M. Leroy
+            scn = dm.avec_note_privee(scn)
         d = body.get("demande") or {}
         demande = dm._completer(scn, d, str(d.get("texte", "")))  # revalide les valeurs envoyées par la page
         llm = "faux" if body.get("llm") == "faux" else "reel"
@@ -124,6 +157,7 @@ def create_app(runs_dir: Path | None = None, transport: str = "http", scenario_i
         for arch in archs:
             run_id = f"{horo}_{arch}_demande"
             run = {"run_id": run_id, "arch": arch, "llm": llm, "scenario": scn, "demande": demande,
+                   "relais": bool(body.get("relais")),
                    "bus": Bus(run_id, runs_dir / run_id), "resultat": None, "erreur": None}
             demandes[run_id] = run
             run["tache"] = asyncio.create_task(_demander(run, transport))
@@ -192,6 +226,8 @@ def create_app(runs_dir: Path | None = None, transport: str = "http", scenario_i
     routes = [
         Route("/", index),
         Route("/api/demande/contexte", contexte),
+        Route("/enseignants", page_enseignants),
+        Route("/api/enseignants", enseignants),
         Route("/api/demande/interpreter", interpreter, methods=["POST"]),
         Route("/api/demande/lancer", lancer, methods=["POST"]),
         Route("/api/demande/arreter", arreter, methods=["POST"]),

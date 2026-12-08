@@ -25,6 +25,7 @@ REFLEXION_PAR_DECISION = {
     "candidature": False,
     "choix_jury": False,
     "assouplissement": False,  # se libérer en dernier recours (notes privées)
+    "relais": False,  # remplacer un collègue dans un jury (option « échanges entre collègues » de la démo)
     "revue_planning": True,
     "planifier": False,  # mesuré le 06/12 : la réflexion dépasse 5000 tokens sans conclure (voir DECISIONS)
 }

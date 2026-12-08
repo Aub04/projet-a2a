@@ -1,0 +1,42 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Jurys A2A · Les enseignants</title>
+<link rel="stylesheet" href="/static/enseignants.css?v=0812b">
+</head>
+<body>
+
+<header class="nav">
+  <span class="marque">Jurys A2A</span>
+  <nav><a class="lien" href="/">Retour à la démonstration</a></nav>
+</header>
+
+<main>
+  <section class="hero">
+    <p class="surtitre">La semaine de soutenances</p>
+    <h1>Les enseignants</h1>
+    <p class="intro" id="intro">Chaque enseignant est représenté par son propre agent IA. Voici ce que l’école sait de
+      chacun : ses sujets d’expertise, ses absences et ses préférences.</p>
+    <ul class="legende" aria-label="Légende de l’agenda">
+      <li><span class="case"></span>Disponible</li>
+      <li><span class="case absent"></span>Absent (agenda officiel)</li>
+    </ul>
+  </section>
+
+  <div class="fiches" id="fiches"><p class="chargement">Chargement…</p></div>
+
+  <section class="experts" aria-labelledby="titre-experts">
+    <h2 id="titre-experts">Qui est expert de quoi</h2>
+    <p class="sous">Un jury doit compter au moins un expert du sujet (niveau 4 ou 5 sur 5).</p>
+    <dl id="experts"></dl>
+  </section>
+
+  <p class="pied">Agenda officiel de l’école, du lundi au mercredi. Les jurys de la semaine sont répartis par les agents
+    eux-mêmes, au début de chaque démonstration.</p>
+</main>
+
+<script src="/static/enseignants.js?v=0812b"></script>
+</body>
+</html>

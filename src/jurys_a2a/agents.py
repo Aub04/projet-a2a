@@ -23,6 +23,7 @@ from jurys_a2a import prompts
 from jurys_a2a.a2a_layer import Transport
 from jurys_a2a.bus import Bus
 from jurys_a2a.domain.models import (
+    EXPERT_MIN,
     Affectation,
     Planning,
     Preferences,
@@ -54,6 +55,7 @@ class Ctx:
     non_placees: set = field(default_factory=set)
     optimum: dict = field(default_factory=dict)
     assouplir: bool = True  # dernier recours (se libérer grâce à une note privée) ; coupé pendant la préparation
+    relais: bool = False  # option de la démo (pair-à-pair) : un expert à son maximum se fait remplacer par un collègue
 
     def nom(self, pid: str) -> str:
         if pid in ("orchestrateur", "salles", "systeme"):
@@ -199,6 +201,14 @@ class ProfAgent:
             bloques = (self._bloques(c.get("creneaux_envisages", []))
                        if c.get("dernier_recours") and self.ctx.assouplir and self.prof.notes and not plein else [])
             jurys = dict(self.jurys)
+            # option « échanges entre collègues » : expert du sujet, libre, mais à son maximum de jurys
+            relayer = (plein and c.get("dernier_recours") and self.ctx.relais and self.prof.niveau(s.domaine) >= EXPERT_MIN
+                       and any(self.libre(sl) for sl in c.get("creneaux_envisages", [])))
+        if relayer and await self._passer_relais(s):
+            async with self.verrou:
+                plein = len(self.jurys) >= self.prof.max_jurys
+                possibles = [] if plein else [sl for sl in c.get("creneaux_envisages", []) if self.libre(sl)]
+                jurys = dict(self.jurys)
         liberes = await self._assouplir(s, self.ctx.nom(de), bloques) if bloques else []
         if not possibles and not liberes:
             motif = "maximum de jurys atteint" if plein else "aucun des créneaux envisagés n'est libre pour moi"
@@ -216,6 +226,89 @@ class ProfAgent:
         return _rep("candidature", self.id, de, {"soutenance": s.id, "creneaux": creneaux, "motif": rep.get("motif", ""),
                                                  "niveau": self.prof.niveau(s.domaine), "charge": len(jurys),
                                                  "max": self.prof.max_jurys})
+
+    # --- option de la démo : échanges entre collègues (pair-à-pair) ------------------------------------------------
+
+    async def _passer_relais(self, s: Soutenance) -> bool:
+        """L'enseignant est expert et libre pour `s`, mais à son maximum de jurys : il demande directement à ses
+        collègues de le remplacer dans un de ses jurys. Si l'un accepte et que le tuteur de ce jury valide (le code
+        revérifie toutes les règles), il est libéré. Un seul niveau : un remplaçant ne relaie jamais à son tour."""
+        ctx = self.ctx
+        async with self.verrou:
+            mes = list(self.jurys.items())
+        essais = []
+        for sid, slot in mes:
+            a = ctx.planning.affectations.get(sid)
+            co = next((j for j in a.jury if j != self.id), None) if a and self.id in a.jury else None
+            if co is None:
+                continue
+            so = ctx.scn.soutenance(sid)
+            essais.append((ctx.scn.prof(co).niveau(so.domaine) < EXPERT_MIN, slot, so, co))
+        essais.sort(key=lambda e: (e[0], e[1]))  # d'abord les jurys où l'autre juré est déjà l'expert du sujet
+        ctx.bus.emit("phase", nom="relais", prof=self.id, soutenance=s.id,
+                     detail=f"{ctx.nom(self.id)} a son maximum de jurys : il demande à ses collègues de le remplacer")
+        for expert_requis, slot, so, co in essais:
+            collegues = [p.id for p in ctx.scn.profs if p.id not in (self.id, co, so.tuteur)]
+            ctx.bus.reveler(self.id, creneaux=[slot], destinataires=len(collegues))
+            reps = await asyncio.gather(*(ctx.envoyer(self.id, p, "demande_relais", {
+                "soutenance": so.model_dump(), "slot": slot, "co_jure": co, "expert_requis": expert_requis,
+                "pour": {"id": s.id, "etudiant": s.etudiant}}) for p in collegues))
+            for r in reps:
+                if r["type"] != "relais_accepte":
+                    continue
+                v = await ctx.envoyer(self.id, so.tuteur, "changement_jure",
+                                      {"soutenance": so.id, "slot": slot, "sortant": self.id, "entrant": r["de"]})
+                if v["type"] == "changement_accepte":
+                    async with self.verrou:
+                        self.jurys.pop(so.id, None)
+                    return True
+        return False
+
+    async def _sur_demande_relais(self, de: str, c: dict) -> dict:
+        """Un collègue me demande de le remplacer dans un de ses jurys. Le code vérifie d'abord que c'est possible
+        (pas de LLM sinon) ; le modèle décide ensuite selon le profil."""
+        so = Soutenance.model_validate(c["soutenance"])
+        slot = c["slot"]
+        async with self.verrou:
+            if so.tuteur == self.id or so.id in self.jurys:
+                motif = "je suis déjà dans cette soutenance"
+            elif len(self.jurys) >= self.prof.max_jurys:
+                motif = "j'ai déjà mon maximum de jurys"
+            elif not self.libre(slot):
+                motif = f"je ne suis pas libre {slot_label(slot)}"
+            elif c.get("expert_requis") and self.prof.niveau(so.domaine) < EXPERT_MIN:
+                motif = f"il faut un expert en {prompts.dom(so.domaine)}, je ne le suis pas"
+            else:
+                motif = None
+            jurys = dict(self.jurys)
+        if motif:
+            return _rep("relais_refuse", self.id, de, {"soutenance": so.id, "slot": slot, "motif": motif})
+        q, schema, defaut, valider = prompts.relais(self.prof, so, slot, self.ctx.nom(de), self.ctx.nom(c["co_jure"]),
+                                                    (c.get("pour") or {}).get("etudiant", ""), jurys, self.oracle)
+        rep, _ = await self.ctx.llm.decider(self.ctx.bus, self.id, "relais", prompts.systeme_prof(self.prof), q, schema,
+                                            defaut, valider)
+        return _rep("relais_accepte" if rep.get("accepte") else "relais_refuse", self.id, de,
+                    {"soutenance": so.id, "slot": slot, "motif": rep.get("motif", "")})
+
+    async def _sur_changement_jure(self, de: str, c: dict) -> dict:
+        """Je suis le tuteur de cette soutenance : un juré se fait remplacer. Le code revérifie toutes les règles,
+        puis le remplaçant confirme ; le planning est mis à jour."""
+        ctx = self.ctx
+        sid, sortant, entrant = c["soutenance"], c["sortant"], c["entrant"]
+        a = ctx.planning.affectations.get(sid)
+        if not a or sortant not in a.jury or ctx.scn.soutenance(sid).tuteur != self.id:
+            return _rep("changement_refuse", self.id, de, {"soutenance": sid, "motif": "ce jury a changé entre-temps"})
+        nouveau = a.model_copy(update={"jury": [entrant if j == sortant else j for j in a.jury]})
+        pbs = problemes_affectation(ctx.scn, ctx.planning, nouveau)
+        if pbs:
+            return _rep("changement_refuse", self.id, de, {"soutenance": sid, "motif": pbs[0]})
+        co = next(j for j in nouveau.jury if j != entrant)
+        r = await ctx.envoyer(self.id, entrant, "attribution", {"soutenance": sid, "slot": a.slot, "co_jure": co})
+        if r["type"] != "acceptation":
+            return _rep("changement_refuse", self.id, de, {"soutenance": sid, "motif": r["contenu"].get("motif", "")})
+        ctx.plan_ajout(nouveau, self.id, f"{ctx.nom(entrant)} remplace {ctx.nom(sortant)} (échange entre collègues)")
+        return _rep("changement_accepte", self.id, de, {"soutenance": sid, "slot": a.slot, "sortant": sortant,
+                                                        "entrant": entrant})
 
     async def _sur_attribution(self, de: str, c: dict) -> dict:
         sid, slot = c["soutenance"], c["slot"]

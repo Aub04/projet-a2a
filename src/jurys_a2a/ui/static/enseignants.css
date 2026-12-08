@@ -1,0 +1,102 @@
+/* Page « Les enseignants » : une fiche par enseignant, quatre parties toujours dans le même ordre (qui, sa semaine,
+   ses préférences, ce qu'il a confié à son agent). Même style que la démonstration : fond blanc, traits fins,
+   aucun angle arrondi ni ombre. */
+
+:root {
+  --fond: #ffffff;
+  --texte: #111111;
+  --gris: #555555;
+  --gris-clair: #8a8a8a;
+  --ligne: #d4d4d4;
+  --ligne-claire: #e8e8e8;
+  --rouge: #a61c00;
+  font-family: "Segoe UI", Arial, Helvetica, sans-serif;
+}
+
+* { box-sizing: border-box; border-radius: 0; }
+body { margin: 0; background: var(--fond); color: var(--texte); font-size: 16px; line-height: 1.5; }
+h1, h2, h3 { margin: 0; }
+a { color: inherit; }
+
+.nav { display: flex; align-items: baseline; justify-content: space-between; margin: 0 max(24px, calc((100% - 1052px) / 2));
+  padding: 18px 0 12px; border-bottom: 1px solid var(--texte); }
+.marque { font-weight: 700; font-size: 18px; }
+.lien { font-size: 15px; text-decoration: underline; text-underline-offset: 3px; }
+.lien:hover { color: #0b5394; }
+
+main { max-width: 1100px; margin: 0 auto; padding: 0 24px 80px; }
+
+/* --- en-tête de page ---------------------------------------------------------------------------------------------- */
+.hero { padding: 44px 0 0; }
+.surtitre { color: var(--gris); font-size: 14px; margin: 0 0 8px; }
+.hero h1 { font-size: 34px; line-height: 1.2; }
+.intro { max-width: 720px; margin: 14px 0 0; font-size: 17px; color: var(--gris); }
+
+.legende { display: flex; gap: 28px; list-style: none; margin: 24px 0 0; padding: 0; font-size: 14px; color: var(--gris); }
+.legende li { display: flex; align-items: center; gap: 8px; }
+.case { display: inline-block; width: 22px; height: 14px; border: 1px solid var(--ligne); background: var(--fond); }
+
+/* une case absente : hachures grises, lisibles aussi en noir et blanc */
+.case.absent, .agenda td.absent {
+  background: repeating-linear-gradient(135deg, #b3b3b3 0 1.5px, #f2f2f2 1.5px 6px);
+  border-color: #b3b3b3;
+}
+
+/* --- les fiches --------------------------------------------------------------------------------------------------- */
+.fiches { display: grid; grid-template-columns: repeat(auto-fill, minmax(440px, 1fr)); gap: 56px 64px; margin-top: 40px; }
+.chargement { color: var(--gris); }
+
+.fiche { border-top: 2px solid var(--texte); padding-top: 18px; scroll-margin-top: 16px; }
+.fiche-tete { display: flex; align-items: center; gap: 14px; }
+.initiales { flex: none; display: grid; place-items: center; width: 46px; height: 46px; border: 1px solid var(--texte);
+  font-weight: 700; font-size: 15px; letter-spacing: 0.02em; }
+.fiche h2 { font-size: 21px; line-height: 1.25; }
+.bio { margin: 2px 0 0; color: var(--gris); font-size: 15px; }
+
+.faits { display: grid; grid-template-columns: 96px 1fr; gap: 6px 16px; margin: 18px 0 0; font-size: 15px; }
+.faits dt { color: var(--gris); }
+.faits dd { margin: 0; }
+.niveau { color: var(--gris); }
+
+.bloc { margin-top: 24px; }
+.bloc h3 { font-size: 12px; font-weight: 600; letter-spacing: 0.08em; text-transform: uppercase; color: var(--gris);
+  padding-bottom: 6px; margin-bottom: 10px; border-bottom: 1px solid var(--ligne-claire); }
+
+/* l'agenda : trois jours, six heures, une coupure à midi */
+.agenda { border-collapse: separate; border-spacing: 4px 4px; margin-left: -4px; }
+.agenda th { font-weight: 400; font-size: 13px; color: var(--gris); text-align: center; padding: 0; }
+.agenda tbody th { text-align: left; padding-right: 10px; width: 72px; }
+.agenda td { width: 44px; height: 26px; border: 1px solid var(--ligne); background: var(--fond); }
+.agenda .coupure { width: 8px; border: 0; background: none; }
+.resume { margin: 6px 0 0; font-size: 14px; color: var(--gris); }
+
+.prefs { list-style: none; margin: 0; padding: 0; }
+.prefs li { position: relative; padding-left: 18px; margin: 3px 0; }
+.prefs li::before { content: ""; position: absolute; left: 2px; top: 0.72em; width: 8px; border-top: 1px solid var(--texte); }
+.aucune { margin: 0; color: var(--gris); }
+
+.note { margin: 0; padding: 4px 0 4px 14px; border-left: 3px solid var(--rouge); font-style: italic; }
+.note .quand { display: block; margin-top: 4px; font-style: normal; font-size: 13px; color: var(--gris); }
+.note + .note { margin-top: 10px; }
+
+/* --- qui est expert de quoi --------------------------------------------------------------------------------------- */
+.experts { margin-top: 72px; border-top: 2px solid var(--texte); padding-top: 18px; }
+.experts h2 { font-size: 21px; }
+.experts .sous { margin: 4px 0 0; color: var(--gris); font-size: 15px; }
+.experts dl { display: grid; grid-template-columns: 220px 1fr; margin: 16px 0 0; max-width: 760px; }
+.experts dt, .experts dd { margin: 0; padding: 8px 0; border-bottom: 1px solid var(--ligne-claire); }
+.experts dt { color: var(--gris); }
+.experts dd a { text-decoration: none; border-bottom: 1px solid var(--ligne); }
+.experts dd a:hover { border-bottom-color: var(--texte); }
+.experts .personne { color: var(--gris-clair); }
+
+.pied { margin-top: 48px; color: var(--gris); font-size: 14px; max-width: 720px; }
+
+.lecteur { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; }
+
+@media (max-width: 560px) {
+  .fiches { grid-template-columns: 1fr; }
+  .agenda td { width: 34px; }
+  .experts dl { grid-template-columns: 1fr; }
+  .experts dt { border-bottom: 0; padding-bottom: 0; }
+}

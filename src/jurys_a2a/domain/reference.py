@@ -28,9 +28,11 @@ def glouton(scn: Scenario, base: Planning | None = None) -> Planning:
     return plan
 
 
-def solveur(scn: Scenario, limite_s: float = 20.0, base: Planning | None = None) -> tuple[Planning, dict]:
+def solveur(scn: Scenario, limite_s: float = 20.0, base: Planning | None = None,
+            workers: int = 8) -> tuple[Planning, dict]:
     """Optimum (ou meilleure solution trouvée dans le temps imparti). `base` : affectations à conserver telles quelles
-    (sert à mesurer la meilleure réparation possible après un imprévu)."""
+    (sert à mesurer la meilleure réparation possible après un imprévu). `workers=1` : toujours la même solution
+    parmi les optimums ex aequo (la démo l'utilise, pour que le choix du solveur ne change pas d'un essai à l'autre)."""
     from ortools.sat.python import cp_model
 
     t0 = time.perf_counter()
@@ -114,7 +116,7 @@ def solveur(scn: Scenario, limite_s: float = 20.0, base: Planning | None = None)
 
     solver = cp_model.CpSolver()
     solver.parameters.max_time_in_seconds = limite_s
-    solver.parameters.num_workers = 8
+    solver.parameters.num_workers = workers
     solver.parameters.random_seed = 0
     status = solver.solve(m)
     plan = Planning()
