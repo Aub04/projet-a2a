@@ -12,6 +12,7 @@ from collections import Counter
 from jurys_a2a.domain.models import (
     DOMAINES_LABEL,
     EXPERT_MIN,
+    JOURS_LABEL,
     Prof,
     Scenario,
     Soutenance,
@@ -157,8 +158,11 @@ def choix_jury(s: Soutenance, options: list[dict], scn: Scenario):
     return q, schema, defaut, valider
 
 
-def revue_planning(p: Prof, part: list[dict], tour: int, scn: Scenario, oracle: bool = False):
-    """part : [{soutenance, slot, role: 'jure'|'tuteur'}]. `oracle` : voir `candidature`."""
+def revue_planning(p: Prof, part: list[dict], tour: int, scn: Scenario, oracle: bool = False,
+                   total: int | None = None, jours: list[str] | None = None):
+    """part : [{soutenance, slot, role: 'jure'|'tuteur'}]. `oracle` : voir `candidature`.
+    jours : après un imprévu, `part` ne contient que ces journées (le reste de la semaine ne change pas) ; total : le
+    nombre de jurys sur toute la semaine."""
     lignes = []
     for x in sorted(part, key=lambda x: x["slot"]):
         s = scn.soutenance(x["soutenance"])
@@ -167,10 +171,17 @@ def revue_planning(p: Prof, part: list[dict], tour: int, scn: Scenario, oracle: 
         else:
             lignes.append(f"- {x['slot']} ({slot_label(x['slot'])}) : présent comme tuteur de {s.etudiant} ({s.id})")
     jure = sorted({x["slot"] for x in part if x["role"] == "jure"})
+    if jours:
+        quand = " et ".join(JOURS_LABEL.get(j, j) for j in jours)
+        intro = (f"Le planning change le {quand}. Le responsable des soutenances propose à ton enseignant(e) sa journée "
+                 f"du {quand} (le reste de sa semaine ne change pas) (tour {tour}) :\n")
+    else:
+        intro = f"Le responsable des soutenances propose à ton enseignant(e) la partie suivante du planning (tour {tour}) :\n"
     q = (
-        f"Le responsable des soutenances propose à ton enseignant(e) la partie suivante du planning (tour {tour}) :\n"
+        intro
         + "\n".join(lignes)
-        + f"\nTotal : {len(jure)} jurys (maximum {p.max_jurys}). Les disponibilités ont été vérifiées par le système.\n\n"
+        + f"\nTotal sur la semaine : {total if total is not None else len(jure)} jurys (maximum {p.max_jurys}). "
+        "Les disponibilités ont été vérifiées par le système.\n\n"
         "Acceptes-tu cette proposition ? Si un jury va contre une préférence du profil, objecte sur ce créneau en "
         "citant la préférence. N'objecte jamais sans raison tirée du profil. On ne peut pas objecter à une présence "
         "de tuteur."

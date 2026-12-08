@@ -422,14 +422,16 @@ class ProfAgent:
                 dures.append({"creneau": x["slot"], "motif": "indisponible à ce créneau", "dure": True})
             elif compte[x["slot"]] > 1:
                 dures.append({"creneau": x["slot"], "motif": "déjà pris à ce créneau", "dure": True})
-        if len(jure) > p.max_jurys:
-            for x in sorted(jure, key=lambda x: x["slot"])[p.max_jurys:]:
+        trop = c.get("total_jurys", len(jure)) - p.max_jurys  # total de la semaine, même si l'on ne relit qu'une journée
+        if trop > 0:
+            for x in sorted(jure, key=lambda x: x["slot"])[-trop:]:
                 dures.append({"creneau": x["slot"], "motif": f"au-delà de mon maximum de {p.max_jurys} jurys", "dure": True})
         if dures:  # contrainte dure : objection envoyée par le code, sans LLM
             return _rep("avis", self.id, de, {"accepte": False, "objections": dures})
         if not jure:
             return _rep("avis", self.id, de, {"accepte": True, "objections": []})
-        q, schema, defaut, valider = prompts.revue_planning(p, part, c.get("tour", 1), self.ctx.scn, self.oracle)
+        q, schema, defaut, valider = prompts.revue_planning(p, part, c.get("tour", 1), self.ctx.scn, self.oracle,
+                                                            total=c.get("total_jurys"), jours=c.get("jours"))
         rep, _ = await self.ctx.llm.decider(self.ctx.bus, self.id, "revue_planning", prompts.systeme_prof(p), q, schema,
                                             defaut, valider)
         objections = [] if rep.get("accepte") else [o for o in rep.get("objections", []) if o.get("creneau") in {x["slot"] for x in jure}]
@@ -518,6 +520,12 @@ class SallesAgent:
 # =====================================================================================================================
 
 
+def _jours_changes(avant: dict[str, list[dict]], apres: dict[str, list[dict]]) -> set[str]:
+    """Les journées où la part d'au moins un enseignant a changé (ajout, retrait ou déplacement)."""
+    return {slot_jour(x["slot"]) for p in apres for x in [*avant.get(p, []), *apres[p]]
+            if x not in avant.get(p, []) or x not in apres[p]}
+
+
 class OrchestrateurAgent:
     id = "orchestrateur"
 
@@ -537,14 +545,24 @@ class OrchestrateurAgent:
             self.ctx.lancer(self._reagir(c))
         return _rep("ack", self.id, de)
 
-    def _part(self, pid: str) -> list[dict]:
+    def _part(self, pid: str, jours: set[str] | None = None) -> list[dict]:
         out = []
         for sid, a in self.plan.affectations.items():
             if pid in a.jury:
                 out.append({"soutenance": sid, "slot": a.slot, "role": "jure"})
             elif self.vue.soutenance(sid).tuteur == pid:
                 out.append({"soutenance": sid, "slot": a.slot, "role": "tuteur"})
+        out = [x for x in out if jours is None or slot_jour(x["slot"]) in jours]
         return sorted(out, key=lambda x: (x["slot"], x["soutenance"]))
+
+    def _proposition(self, pid: str, tour: int, jours: set[str] | None) -> dict:
+        """Ce que l'enseignant doit relire. Après un imprévu (jours donnés), seulement les journées touchées : le reste
+        de sa semaine ne change pas, inutile de le faire relire au modèle."""
+        c = {"tour": tour, "part": self._part(pid, jours)}
+        if jours is not None:
+            c["jours"] = sorted(jours)
+            c["total_jurys"] = sum(1 for x in self._part(pid) if x["role"] == "jure")
+        return c
 
     async def _organiser(self) -> None:
         ctx = self.ctx
@@ -689,14 +707,16 @@ class OrchestrateurAgent:
             plan.ajouter(ax)
         return False
 
-    async def _concerter(self, a_consulter: list[str]) -> None:
+    async def _concerter(self, a_consulter: list[str], jours: set[str] | None = None) -> None:
+        """jours : après un imprévu, les seules journées à faire relire (None : toute la semaine)."""
         ctx = self.ctx
+        jours = set(jours) if jours is not None else None
         for tour in range(1, MAX_TOURS + 1):
-            a_consulter = [p for p in a_consulter if self._part(p)]
+            a_consulter = [p for p in a_consulter if self._part(p, jours)]
             if not a_consulter:
                 return
             avant = {p.id: self._part(p.id) for p in self.vue.profs}
-            avis = await asyncio.gather(*(ctx.envoyer(self.id, p, "proposition", {"tour": tour, "part": self._part(p)})
+            avis = await asyncio.gather(*(ctx.envoyer(self.id, p, "proposition", self._proposition(p, tour, jours))
                                           for p in a_consulter))
             objections = [(r["de"], o) for r in avis if not r["contenu"].get("accepte") for o in r["contenu"].get("objections", [])]
             if not objections:
@@ -758,6 +778,8 @@ class OrchestrateurAgent:
                 elif not self._reparer(sid):
                     ctx.escalade(sid, self.id, "aucune option sans conflit après objection")
             apres = {p.id: self._part(p.id) for p in self.vue.profs}
+            if jours is not None:  # une soutenance replanifiée peut changer de jour : ce jour-là est à relire aussi
+                jours |= _jours_changes(avant, apres)
             a_consulter = sorted({p for p in apres if apres[p] != avant[p]} | {pid for pid, _ in objections})
 
     async def _finaliser(self, profs: list[str]) -> None:
@@ -812,7 +834,7 @@ class OrchestrateurAgent:
             apres = {p.id: self._part(p.id) for p in vue.profs}
             changes = sorted(p for p in apres if apres[p] != avant[p])
             if changes:
-                await self._concerter(changes)
+                await self._concerter(changes, _jours_changes(avant, apres))
                 apres = {p.id: self._part(p.id) for p in vue.profs}
                 changes = sorted(p for p in apres if apres[p] != avant[p])
             await self._finaliser(changes)
