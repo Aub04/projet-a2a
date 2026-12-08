@@ -42,8 +42,7 @@ EXEMPLES = {  # demandes proposées sous le champ de saisie, propres à chaque s
     "confidentiel": ["Inès Dubois, cybersécurité, mardi", "Yanis Morel, cybersécurité, lundi", "Léo Fournier, IA, mardi"],
     "vitrine": ["Inès Dubois, cybersécurité, mardi", "Léo Fournier, IA, lundi", "Yanis Morel, cybersécurité, lundi",
                 # pair-à-pair avec l'option « échanges entre collègues » : un expert à son maximum se fait remplacer
-                # et une note privée de M. Leroy (part à 16 h le lundi), que le solveur ne voit pas
-                {"texte": "Yanis Morel, cybersécurité, lundi", "relais": True, "note_privee": True,
+                {"texte": "Yanis Morel, cybersécurité, lundi", "relais": True,
                  "libelle": "Yanis Morel, cybersécurité, lundi + échanges entre collègues"}],
 }
 
@@ -78,7 +77,9 @@ def create_app(runs_dir: Path | None = None, transport: str = "http", scenario_i
         return any(not r["tache"].done() for r in demandes.values())
 
     def scenario():
-        return dm.scenario_demo(charger_scenario(scenario_id))
+        scn = dm.scenario_demo(charger_scenario(scenario_id))
+        # semaine « vitrine » : trois enseignants ont confié une note privée à leur agent (voir demande.NOTES_DEMO)
+        return dm.avec_notes_privees(scn) if scn.id == "vitrine" else scn
 
     async def corps(request: Request) -> dict:
         try:
@@ -111,15 +112,9 @@ def create_app(runs_dir: Path | None = None, transport: str = "http", scenario_i
         """Ce que l'école sait de chaque enseignant (agenda officiel), pour la page « Les enseignants ». Les notes
         privées n'y figurent que pour la démonstration : on les montre au public, pas aux autres agents."""
         scn = scenario()
-        variante = dm.avec_note_privee(scn) if scn.id == "vitrine" else scn  # 4e exemple de la démo
         tutores: dict[str, list] = {}
         for s in scn.soutenances:
             tutores.setdefault(s.tuteur, []).append({"etudiant": s.etudiant, "domaine": DOMAINES_LABEL[s.domaine]})
-
-        def notes(pid: str) -> list[dict]:
-            propres = [{"texte": n.texte} for n in scn.prof(pid).notes]
-            deja = {n["texte"] for n in propres}
-            return propres + [{"texte": n.texte, "exemple": True} for n in variante.prof(pid).notes if n.texte not in deja]
 
         return _json({
             "scenario": scn.id, "titre": scn.titre, "nb_soutenances": len(scn.soutenances),
@@ -129,7 +124,7 @@ def create_app(runs_dir: Path | None = None, transport: str = "http", scenario_i
                        "expertises": [{"domaine": DOMAINES_LABEL.get(d, d), "niveau": n}
                                       for d, n in sorted(p.expertises.items(), key=lambda x: -x[1]) if n > 0],
                        "indisponibilites": p.indisponibilites, "preferences": {"textes": p.preferences.textes()},
-                       "tutores": tutores.get(p.id, []), "notes": notes(p.id)} for p in scn.profs]})
+                       "tutores": tutores.get(p.id, []), "notes": [{"texte": n.texte} for n in p.notes]} for p in scn.profs]})
 
     async def interpreter(request: Request) -> Response:
         body = await corps(request)
@@ -147,8 +142,6 @@ def create_app(runs_dir: Path | None = None, transport: str = "http", scenario_i
         if not archs:
             return _erreur("choisissez pair-à-pair, orchestrateur ou les deux", 400)
         scn = scenario()
-        if body.get("note_privee"):  # 4e exemple : la même semaine, plus une note privée de M. Leroy
-            scn = dm.avec_note_privee(scn)
         d = body.get("demande") or {}
         demande = dm._completer(scn, d, str(d.get("texte", "")))  # revalide les valeurs envoyées par la page
         llm = "faux" if body.get("llm") == "faux" else "reel"

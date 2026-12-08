@@ -588,9 +588,10 @@ class Session {
     const pied = !ok.length ? "" : deux
       ? "Une seule demande ne suffit pas pour conclure : nous avons aussi comparé les deux architectures sur des semaines complètes (voir le rapport)."
       : "Lancez « Comparer les deux » pour voir les mêmes mesures côte à côte.";
-    b.innerHTML = `<h2>Bilan de la demande</h2><p class="phrase">${esc(this.phrase())}</p>${legende}
+    b.innerHTML = `<h2>Bilan de la demande</h2><p class="phrase">${esc(this.phrase())}</p>
+      ${ok.length ? this.sansIA() : ""}${legende}
       <div class="tuiles">${tuiles.join("")}</div>
-      ${ok.length ? this.sansIA() : ""}${ok.length ? this.tableau() : ""}
+      ${ok.length ? this.tableau() : ""}
       ${pied ? `<p class="pied">${esc(pied)}</p>` : ""}`;
     b.hidden = false;
     $("#actions").hidden = false;
@@ -688,24 +689,35 @@ class Session {
       <table><thead><tr><th></th>${tete}</tr></thead><tbody>${lignes.join("")}</tbody></table></details>`;
   }
 
-  // ce qu'aurait fait un solveur exact sans IA, avec le seul agenda officiel
+  // ce qu'aurait fait un solveur exact sans IA, avec le seul agenda officiel, face à ce qu'ont trouvé les agents
   sansIA() {
     const r = this.reference;
     if (!r || r.erreur) return "";
-    let corps;
-    if (!r.placee) corps = "Avec le seul agenda officiel, le solveur exact ne trouve aucune solution.";
-    else {
-      const jury = liste((r.jury || []).map((j) => court(j.nom)));
-      corps = `Un solveur exact (OR-Tools), qui ne connaît que l’agenda officiel, aurait choisi : <b>${esc(creneau(r.slot))}</b>, avec ${esc(jury)}.`;
-      if (r.notes_violees?.length) {
-        corps += ` <span class="ko">Impossible en réalité :</span><ul>${r.notes_violees.map((v) => `<li>${esc(court(v.nom))}, ${esc(v.probleme)} : <i>« ${esc(v.note)} »</i></li>`).join("")}</ul>`;
-      } else if (r.notes_concernees?.length) {
-        corps += " Par chance, ce choix respecte aussi les notes privées.";
-      } else {
-        corps += " Aucune note privée n’est en jeu ici : l’agenda officiel suffit, et un solveur fait aussi bien que les agents, sans IA.";
-      }
+    if (!r.placee) {
+      return `<div class="sans-ia"><h2>Et un solveur, sans IA ?</h2><p>Avec le seul agenda officiel de l’école, un solveur exact (OR-Tools) ne trouve aucune solution.</p></div>`;
     }
-    return `<div class="sans-ia"><h2>Et sans IA ?</h2><p>${corps}</p></div>`;
+    const jury = liste((r.jury || []).map((j) => court(j.nom)));
+    const choix = `<p>Un solveur exact (OR-Tools) ne connaît que l’agenda officiel de l’école. En moins d’une seconde, il aurait choisi <b>${esc(creneau(r.slot))}</b>, avec ${esc(jury)}.</p>`;
+    const v = r.notes_violees || [];
+    if (!v.length) {
+      const fin = r.notes_concernees?.length
+        ? "Par chance, ce choix respecte aussi les notes privées des enseignants."
+        : "Ici, aucun enseignant n’a confié d’information privée qui touche cette soutenance : l’agenda officiel suffit, et le solveur fait aussi bien, plus vite. Les agents font la différence quand un enseignant sait quelque chose que l’agenda ne dit pas.";
+      return `<div class="sans-ia"><h2>Et un solveur, sans IA ?</h2>${choix}<p>${fin}</p></div>`;
+    }
+    const raisons = v.map((x) => `<li><b>${esc(court(x.nom))}</b> l’avait confié à son seul agent : <i>« ${esc(x.note)} »</i></li>`).join("");
+    const agents = this.ok.filter((a) => this.res[a].placee);
+    const ignorent = agents.filter((a) => (this.res[a].notes_violees || []).length);
+    const cette = v.length > 1 ? "ces notes" : "cette note";
+    let suite = "";
+    if (agents.length && !ignorent.length) {
+      const qui = agents.length > 1 ? "Les deux solutions trouvées par les agents respectent" : `La solution trouvée avec ${NOM[agents[0]]} respecte`;
+      suite = `<p class="ok">${qui} ${cette} : l’agent de l’enseignant la lit avec son modèle d’IA et refuse ce qu’elle interdit, sans la dévoiler à personne.</p>`;
+    } else if (ignorent.length) {
+      suite = `<p>Attention : ${liste(ignorent.map((a) => NOM[a]))} ${ignorent.length > 1 ? "l’ont" : "l’a"} ignorée aussi (voir le tableau ci-dessous).</p>`;
+    }
+    return `<div class="sans-ia faux"><h2>Un solveur sans IA se serait trompé</h2>${choix}
+      <p class="ko">Impossible en réalité :</p><ul>${raisons}</ul>${suite}</div>`;
   }
 
   // la phrase en tête du tableau de bord, pour tous les cas : une ou deux architectures, solution ou non, arrêt, erreur
@@ -806,7 +818,7 @@ function choisirLLM(valeur) {
   history.replaceState(null, "", url);
 }
 
-async function soumettre(texte, { relais = false, note = false } = {}) {
+async function soumettre(texte, { relais = false } = {}) {
   texte = texte.trim();
   if (!texte) return;
   session?.fermer();
@@ -829,10 +841,9 @@ async function soumettre(texte, { relais = false, note = false } = {}) {
     if (d.erreur) throw new Error(d.erreur);
     const morceaux = [`<strong>${esc(d.etudiant)}</strong>`, esc(`« ${d.sujet} »`), esc(majuscule(d.domaine_label)),
       esc(majuscule(d.jour_label)), esc(`tuteur : ${court(d.tuteur_nom)}`)];
-    const remarques = [...(d.remarques || []), ...(relais ? ["pair-à-pair : échanges entre collègues autorisés"] : []),
-      ...(note ? ["M. Leroy a confié à son agent une note privée, absente de l’agenda officiel"] : [])];
+    const remarques = [...(d.remarques || []), ...(relais ? ["pair-à-pair : échanges entre collègues autorisés"] : [])];
     $("#compris").innerHTML = `${morceaux.join('<span class="sep">·</span>')}${remarques.length ? `<span class="remarque">${esc(remarques.join(" ; "))}</span>` : ""}`;
-    const r = await post("/api/demande/lancer", { demande: d, archs, llm, relais, note_privee: note });
+    const r = await post("/api/demande/lancer", { demande: d, archs, llm, relais });
     if (moi !== essai) { post("/api/demande/arreter", {}); return; } // arrêtée pendant le lancement
     if (r.erreur) throw new Error(r.erreur);
     session = new Session(r.demande, r.runs, r.reference);
@@ -860,8 +871,7 @@ function afficherExemples(items) {
   $("#exemples").innerHTML = items.map((e) => {
     const x = typeof e === "string" ? { texte: e } : e;
     const relais = x.relais ? ' data-relais="1" title="Pair-à-pair avec échanges entre collègues : un expert qui a son maximum de jurys peut demander à un collègue de le remplacer"' : "";
-    const note = x.note_privee ? ' data-note="1"' : "";
-    return `<button type="button" class="exemple" data-texte="${esc(x.texte)}"${relais}${note}>${esc(x.libelle || x.texte)}</button>`;
+    return `<button type="button" class="exemple" data-texte="${esc(x.texte)}"${relais}>${esc(x.libelle || x.texte)}</button>`;
   }).join("");
 }
 
@@ -869,7 +879,7 @@ async function init() {
   afficherExemples(EXEMPLES);
   $("#exemples").addEventListener("click", (e) => {
     const b = e.target.closest(".exemple");
-    if (b) { $("#texte").value = b.dataset.texte; soumettre(b.dataset.texte, { relais: b.dataset.relais === "1", note: b.dataset.note === "1" }); }
+    if (b) { $("#texte").value = b.dataset.texte; soumettre(b.dataset.texte, { relais: b.dataset.relais === "1" }); }
   });
   $("#form").addEventListener("submit", (e) => { e.preventDefault(); soumettre($("#texte").value); });
   document.querySelectorAll("#choix-archs button").forEach((b) => b.addEventListener("click", () => {

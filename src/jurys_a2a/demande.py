@@ -211,18 +211,30 @@ def scenario_demo(scn: Scenario) -> Scenario:
     return s
 
 
-NOTE_LEROY = NotePrivee(
-    texte="Le lundi, je pars à 16 h pour aller chercher mon fils à la crèche. Ce n'est pas dans l'agenda de l'école : "
-          "le lundi à 16 h, je ne peux pas être dans un jury.",
-    type="indispo_cachee", creneaux=["lun-16"])
+NOTES_DEMO = {  # semaine « vitrine » de la démo : ce que trois enseignants ont confié à leur seul agent
+    "martin": NotePrivee(
+        texte="Inès Dubois est la fille de ma meilleure amie, je la connais depuis qu'elle est petite : je ne peux pas "
+              "être dans son jury.",
+        type="refus_etudiant", etudiant="Inès Dubois"),
+    "durand": NotePrivee(
+        texte="L'an dernier, Léo Fournier a contesté sa note de projet auprès de la direction, et ça s'est mal passé "
+              "entre nous. Je ne serais pas impartiale : je ne peux pas être dans son jury.",
+        type="refus_etudiant", etudiant="Léo Fournier"),
+    "leroy": NotePrivee(
+        texte="Le lundi, je pars à 16 h pour aller chercher mon fils à la crèche. Ce n'est pas dans l'agenda de "
+              "l'école : le lundi à 16 h, je ne peux pas être dans un jury.",
+        type="indispo_cachee", creneaux=["lun-16"]),
+}
 
 
-def avec_note_privee(scn: Scenario) -> Scenario:
-    """Variante du 4e exemple de la démo : M. Leroy a confié à son agent, et à lui seul, qu'il part à 16 h le lundi.
-    Ni l'agenda officiel, ni l'orchestrateur, ni le solveur ne la voient. Elle ne touche pas la semaine de départ
-    (M. Leroy n'y a aucun jury le lundi à 16 h) ; le solveur, lui, place Yanis lundi 16 h avec M. Leroy."""
+def avec_notes_privees(scn: Scenario) -> Scenario:
+    """Semaine de la démo avec les notes privées de trois enseignants (deux conflits d'intérêts, une absence hors
+    agenda). Seul l'agent de chacun les lit ; ni l'agenda officiel, ni l'orchestrateur, ni le solveur ne les voient.
+    Elles ne touchent pas la semaine de départ : les conflits visent des étudiants des exemples, et M. Leroy n'y a
+    rien le lundi à 16 h. Le solveur, lui, choisit pour chaque exemple un jury qu'une de ces notes interdit."""
     s = scn.model_copy(deep=True)
-    s.prof("leroy").notes = [NOTE_LEROY.model_copy()]
+    for pid, n in NOTES_DEMO.items():
+        s.prof(pid).notes = [*s.prof(pid).notes, n.model_copy()]
     return s
 
 

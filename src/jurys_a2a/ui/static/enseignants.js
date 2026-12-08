@@ -74,7 +74,7 @@ function fiche(p, d) {
     </section>
     ${notes.length ? `<section class="bloc">
       <h3>Confié à son seul agent</h3>
-      ${notes.map((n) => `<blockquote class="note">« ${esc(n.texte)} »${n.exemple ? '<span class="quand">Seulement dans le 4ᵉ exemple de la démonstration. Ni l’école, ni l’orchestrateur, ni le solveur ne la voient.</span>' : ""}</blockquote>`).join("")}
+      ${notes.map((n) => `<blockquote class="note">« ${esc(n.texte)} »<span class="quand">Ni l’école, ni l’orchestrateur, ni le solveur ne la voient.</span></blockquote>`).join("")}
     </section>` : ""}
   </article>`;
 }
@@ -92,7 +92,10 @@ function experts(d) {
 async function init() {
   try {
     const d = await (await fetch("/api/enseignants")).json();
-    $("#intro").textContent = `${d.profs.length} enseignants, ${d.nb_soutenances} soutenances déjà prévues, du lundi au mercredi. Chaque enseignant est représenté par son propre agent IA. Voici ce que l’école sait de chacun : ses sujets d’expertise, ses absences et ses préférences.`;
+    const confidents = d.profs.filter((p) => p.notes?.length).length;
+    const trois = ["", "Un", "Deux", "Trois", "Quatre", "Cinq", "Six", "Sept", "Huit"][confidents] || String(confidents);
+    $("#intro").textContent = `${d.profs.length} enseignants, ${d.nb_soutenances} soutenances déjà prévues, du lundi au mercredi. Chaque enseignant est représenté par son propre agent IA. Voici ce que l’école sait de chacun : ses sujets d’expertise, ses absences et ses préférences.`
+      + (confidents ? ` ${trois} d’entre eux ont aussi confié à leur seul agent une information que l’école ignore.` : "");
     $("#fiches").innerHTML = d.profs.map((p) => fiche(p, d)).join("");
     experts(d);
   } catch (e) {
