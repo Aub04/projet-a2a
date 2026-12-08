@@ -1,0 +1,11 @@
+Pilote : 2 scénarios dev x ['p2p', 'orchestrateur'] avec LLM reel -> C:\Users\thoma\OneDrive\Desktop\Projet métier\projet-a2a\results\pilote_20261206_1638
+  dev_100 (facile) p2p ... 18/18 placées, 0 viol., 476 msg, 159 LLM (0 replis), 343.27 s
+  dev_100 (facile) orchestrateur ... 18/18 placées, 0 viol., 80 msg, 31 LLM (0 replis), 776.92 s
+  dev_102 (tres_serre) p2p ... 16/18 placées, 0 viol., 524 msg, 152 LLM (0 replis), 287.53 s
+  dev_102 (tres_serre) orchestrateur ... 17/18 placées, 0 viol., 78 msg, 31 LLM (0 replis), 937.31 s
+résumé écrit dans C:\Users\thoma\OneDrive\Desktop\Projet métier\projet-a2a\results\pilote_20261206_1638
+
+Durée du pilote : 2352 s. Durée moyenne par exécution : p2p 315 s, orchestrateur 857 s
+Estimation campagne test (21 scénarios) : 6.8 h par répétition des agents.
+
+PILOTE OK : aucune violation, aucune erreur, appels LLM présents, replis sous 20 %.

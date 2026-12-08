@@ -1,0 +1,7 @@
+architecture;difficulte;executions;erreurs;taux_placement;complet_pct;ratio_optimum;violations;valide_pct;score_preferences;ecart_charge;messages;appels_llm;tokens;duree_s;replis_pct;revele_creneaux;revele_preferences;revele_expositions;reparations;imprevu_valide_pct;imprevu_ratio_optimum;imprevu_messages;imprevu_appels_llm;final_valide_pct
+p2p;toutes;2;0;0.9444;50;0.9444;0;100;0.7234;0.1164;500;155.5;120465;247.987;0.0;105;0;2213.5;0;100;0.9412;64.6667;13.8333;100
+p2p;facile;1;0;1.0;100;1.0;0;100;0.7917;0.1189;476;159;129818;261.305;0.0;130;0;2572;0;100;1.0;60.6667;16;100
+p2p;tres_serre;1;0;0.8889;0;0.8889;0;100;0.6552;0.1139;524;152;111112;234.669;0.0;80;0;1855;0;100;0.8824;68.6667;11.6667;100
+orchestrateur;toutes;2;0;0.9722;50;0.9722;0;100;0.7079;0.1804;79;31;58600.5;359.946;0.0;105;11.5;116.5;1.5;100;0.8922;41.3333;14.1667;100
+orchestrateur;facile;1;0;1.0;100;1.0;0;100;0.7778;0.2286;80;31;53777;287.659;0.0;130;8;138;0;100;1.0;44;16;100
+orchestrateur;tres_serre;1;0;0.9444;0;0.9444;0;100;0.6381;0.1323;78;31;63424;432.233;0.0;80;15;95;3;100;0.7843;38.6667;12.3333;100

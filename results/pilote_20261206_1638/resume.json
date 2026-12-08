@@ -1,0 +1,218 @@
+{
+ "genere": "2026-12-06T17:18:04",
+ "executions": 4,
+ "archs": [
+  "p2p",
+  "orchestrateur"
+ ],
+ "difficultes": [
+  "facile",
+  "tres_serre"
+ ],
+ "global": {
+  "p2p": {
+   "executions": 2,
+   "erreurs": 0,
+   "taux_placement": 0.9444,
+   "complet_pct": 50,
+   "ratio_optimum": 0.9444,
+   "violations": 0,
+   "valide_pct": 100,
+   "score_preferences": 0.7234,
+   "ecart_charge": 0.1164,
+   "messages": 500,
+   "appels_llm": 155.5,
+   "tokens": 120465,
+   "duree_s": 247.987,
+   "replis_pct": 0.0,
+   "revele_creneaux": 105,
+   "revele_preferences": 0,
+   "revele_expositions": 2213.5,
+   "reparations": 0,
+   "imprevu_valide_pct": 100,
+   "imprevu_ratio_optimum": 0.9412,
+   "imprevu_messages": 64.6667,
+   "imprevu_appels_llm": 13.8333,
+   "final_valide_pct": 100
+  },
+  "orchestrateur": {
+   "executions": 2,
+   "erreurs": 0,
+   "taux_placement": 0.9722,
+   "complet_pct": 50,
+   "ratio_optimum": 0.9722,
+   "violations": 0,
+   "valide_pct": 100,
+   "score_preferences": 0.7079,
+   "ecart_charge": 0.1804,
+   "messages": 79,
+   "appels_llm": 31,
+   "tokens": 58600.5,
+   "duree_s": 359.946,
+   "replis_pct": 0.0,
+   "revele_creneaux": 105,
+   "revele_preferences": 11.5,
+   "revele_expositions": 116.5,
+   "reparations": 1.5,
+   "imprevu_valide_pct": 100,
+   "imprevu_ratio_optimum": 0.8922,
+   "imprevu_messages": 41.3333,
+   "imprevu_appels_llm": 14.1667,
+   "final_valide_pct": 100
+  }
+ },
+ "par_difficulte": {
+  "p2p": {
+   "facile": {
+    "executions": 1,
+    "erreurs": 0,
+    "taux_placement": 1.0,
+    "complet_pct": 100,
+    "ratio_optimum": 1.0,
+    "violations": 0,
+    "valide_pct": 100,
+    "score_preferences": 0.7917,
+    "ecart_charge": 0.1189,
+    "messages": 476,
+    "appels_llm": 159,
+    "tokens": 129818,
+    "duree_s": 261.305,
+    "replis_pct": 0.0,
+    "revele_creneaux": 130,
+    "revele_preferences": 0,
+    "revele_expositions": 2572,
+    "reparations": 0,
+    "imprevu_valide_pct": 100,
+    "imprevu_ratio_optimum": 1.0,
+    "imprevu_messages": 60.6667,
+    "imprevu_appels_llm": 16,
+    "final_valide_pct": 100
+   },
+   "tres_serre": {
+    "executions": 1,
+    "erreurs": 0,
+    "taux_placement": 0.8889,
+    "complet_pct": 0,
+    "ratio_optimum": 0.8889,
+    "violations": 0,
+    "valide_pct": 100,
+    "score_preferences": 0.6552,
+    "ecart_charge": 0.1139,
+    "messages": 524,
+    "appels_llm": 152,
+    "tokens": 111112,
+    "duree_s": 234.669,
+    "replis_pct": 0.0,
+    "revele_creneaux": 80,
+    "revele_preferences": 0,
+    "revele_expositions": 1855,
+    "reparations": 0,
+    "imprevu_valide_pct": 100,
+    "imprevu_ratio_optimum": 0.8824,
+    "imprevu_messages": 68.6667,
+    "imprevu_appels_llm": 11.6667,
+    "final_valide_pct": 100
+   }
+  },
+  "orchestrateur": {
+   "facile": {
+    "executions": 1,
+    "erreurs": 0,
+    "taux_placement": 1.0,
+    "complet_pct": 100,
+    "ratio_optimum": 1.0,
+    "violations": 0,
+    "valide_pct": 100,
+    "score_preferences": 0.7778,
+    "ecart_charge": 0.2286,
+    "messages": 80,
+    "appels_llm": 31,
+    "tokens": 53777,
+    "duree_s": 287.659,
+    "replis_pct": 0.0,
+    "revele_creneaux": 130,
+    "revele_preferences": 8,
+    "revele_expositions": 138,
+    "reparations": 0,
+    "imprevu_valide_pct": 100,
+    "imprevu_ratio_optimum": 1.0,
+    "imprevu_messages": 44,
+    "imprevu_appels_llm": 16,
+    "final_valide_pct": 100
+   },
+   "tres_serre": {
+    "executions": 1,
+    "erreurs": 0,
+    "taux_placement": 0.9444,
+    "complet_pct": 0,
+    "ratio_optimum": 0.9444,
+    "violations": 0,
+    "valide_pct": 100,
+    "score_preferences": 0.6381,
+    "ecart_charge": 0.1323,
+    "messages": 78,
+    "appels_llm": 31,
+    "tokens": 63424,
+    "duree_s": 432.233,
+    "replis_pct": 0.0,
+    "revele_creneaux": 80,
+    "revele_preferences": 15,
+    "revele_expositions": 95,
+    "reparations": 3,
+    "imprevu_valide_pct": 100,
+    "imprevu_ratio_optimum": 0.7843,
+    "imprevu_messages": 38.6667,
+    "imprevu_appels_llm": 12.3333,
+    "final_valide_pct": 100
+   }
+  }
+ },
+ "stabilite": {
+  "p2p": {
+   "scenarios_compares": 0,
+   "plannings_identiques_pct": null,
+   "ecart_taux_placement": null
+  },
+  "orchestrateur": {
+   "scenarios_compares": 0,
+   "plannings_identiques_pct": null,
+   "ecart_taux_placement": null
+  }
+ },
+ "imprevus_par_type": {
+  "p2p": {
+   "prof_malade": {
+    "ratio_optimum": 0.9412,
+    "messages": 139,
+    "valide_pct": 100
+   },
+   "salle_fermee": {
+    "ratio_optimum": 0.9412,
+    "messages": 20,
+    "valide_pct": 100
+   },
+   "soutenance_ajoutee": {
+    "ratio_optimum": 0.9412,
+    "messages": 35,
+    "valide_pct": 100
+   }
+  },
+  "orchestrateur": {
+   "prof_malade": {
+    "ratio_optimum": 0.8824,
+    "messages": 77,
+    "valide_pct": 100
+   },
+   "salle_fermee": {
+    "ratio_optimum": 0.8824,
+    "messages": 4,
+    "valide_pct": 100
+   },
+   "soutenance_ajoutee": {
+    "ratio_optimum": 0.9118,
+    "messages": 43,
+    "valide_pct": 100
+   }
+  }
+ }
+}

@@ -1,0 +1,16 @@
+{
+ "debut": "2026-12-06T17:18:49",
+ "split": "test",
+ "total": 126,
+ "faits": 31,
+ "en_cours": {
+  "scenario": "test_1007",
+  "arch": "solveur",
+  "repetition": 1,
+  "depuis": "2026-12-06T20:16:50"
+ },
+ "pannes": 0,
+ "llm": "reel",
+ "modele": "qwen3:8b",
+ "estimation_fin": "2026-12-07T07:40"
+}
