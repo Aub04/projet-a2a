@@ -111,9 +111,9 @@ async def _une(scn, arch, rep, llm, dossier, modele) -> dict:
                                            port_base=PORT_CAMPAGNE, llm_cfg=cfg), DUREE_MAX_RUN_S)
 
 
-def _plan_execution(split: str, archs: list[str], repetitions: int) -> list[tuple]:
+def _plan_execution(split: str, archs: list[str], repetitions: int, premiers: int | None = None) -> list[tuple]:
     scns = charger(split)
-    ordre = sorted(scns, key=lambda s: (s.seed or 0))
+    ordre = sorted(scns, key=lambda s: (s.seed or 0))[:premiers]  # premiers : les N premiers scénarios seulement
     taches = []
     for rep in range(1, repetitions + 1):
         for s in ordre:
@@ -125,14 +125,14 @@ def _plan_execution(split: str, archs: list[str], repetitions: int) -> list[tupl
 
 
 async def campagne(split: str, archs: list[str], repetitions: int, llm: str, dossier: Path, modele: str,
-                   max_heures: float | None) -> None:
+                   max_heures: float | None, premiers: int | None = None) -> None:
     dossier.mkdir(parents=True, exist_ok=True)
     meta_f = dossier / "meta.json"
     sessions = json.loads(meta_f.read_text(encoding="utf-8")) if meta_f.exists() else []
     sessions.append(_meta(llm, modele) | {"split": split, "hash_split": hash_split(split), "archs": archs,
-                                          "repetitions": repetitions})
+                                          "repetitions": repetitions, "premiers": premiers})
     meta_f.write_text(json.dumps(sessions, ensure_ascii=False, indent=1), encoding="utf-8")
-    taches = _plan_execution(split, archs, repetitions)
+    taches = _plan_execution(split, archs, repetitions, premiers)
     faits = _deja_faits(dossier)
     t0 = time.time()
     durees: dict[str, list[float]] = defaultdict(list)
@@ -455,6 +455,7 @@ def main() -> None:
     ap.add_argument("--modele", default=MODELE, help="par défaut : config.toml")
     ap.add_argument("--dossier", default=None)
     ap.add_argument("--max-heures", type=float, default=None)
+    ap.add_argument("--premiers", type=int, default=None, help="seulement les N premiers scénarios du split")
     ap.add_argument("--pilote", action="store_true")
     ap.add_argument("--resume-seul", action="store_true")
     args = ap.parse_args()
@@ -465,7 +466,8 @@ def main() -> None:
         ok = asyncio.run(pilote(args.llm, args.modele, [a for a in args.archs if a in ("p2p", "orchestrateur")]))
         raise SystemExit(0 if ok else 1)
     else:
-        asyncio.run(campagne(args.split, args.archs, args.repetitions, args.llm, dossier, args.modele, args.max_heures))
+        asyncio.run(campagne(args.split, args.archs, args.repetitions, args.llm, dossier, args.modele, args.max_heures,
+                             args.premiers))
 
 
 if __name__ == "__main__":
