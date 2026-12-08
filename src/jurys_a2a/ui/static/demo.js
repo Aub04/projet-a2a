@@ -14,7 +14,6 @@ const ARCH = {
   orchestrateur: { titre: "Orchestrateur", desc: "Un responsable propose, chacun relit et valide." },
 };
 const EXEMPLES = ["Inès Dubois, cybersécurité, mardi", "Yanis Morel, cybersécurité, lundi", "Léo Fournier, IA, mardi"]; // si le serveur n’en donne pas
-const ICONE_GROUPE = '<svg viewBox="0 0 24 24" width="18" height="18" aria-hidden="true"><g fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round"><circle cx="9" cy="8.5" r="3"/><path d="M3.5 19c.6-3 2.8-4.6 5.5-4.6s4.9 1.6 5.5 4.6"/><circle cx="16.5" cy="9.5" r="2.4"/><path d="M15.8 14.5c2.3.1 4 1.5 4.6 4"/></g></svg>';
 const JOURS = { lun: "lundi", mar: "mardi", mer: "mercredi", jeu: "jeudi", ven: "vendredi" };
 
 let contexte = null;
@@ -40,7 +39,7 @@ function liste(noms) {
 function creneau(slot) { // « mar-11 » -> « mardi 11 h »
   if (!slot) return "?";
   const [j, h] = slot.split("-");
-  return `${JOURS[j] || j} ${h} h`;
+  return `${JOURS[j] || j} ${Number(h)} h`;
 }
 const majuscule = (t) => (t ? t[0].toUpperCase() + t.slice(1) : t);
 const nombre = (v) => (typeof v === "number" ? v.toLocaleString("fr-FR", { maximumFractionDigits: 1 }) : v);
@@ -49,7 +48,22 @@ async function post(url, data) {
   return r.json();
 }
 
-// --- une architecture : fil en direct et résultat ----------------------------------------------------------------
+// --- une architecture : schéma des agents et fil des messages, en direct, puis le résultat ---------------------------
+const PAS = 150; // ms entre deux messages affichés : une rafale (7 appels envoyés d'un coup) se lit un par un
+const commeDe = (nom) => (/^[aeiouàâéèêëîïôöûüh]/i.test(nom) ? `d’${nom}` : `de ${nom}`);
+const dernier = (nom) => String(nom).split(/\s+/).pop();
+const secondes = (s) => `${nombre(s < 10 ? Math.round(s * 10) / 10 : Math.round(s))} s`;
+function heures(slots = [], ordre = false) { // [mar-10, mar-11] -> « mardi 10 h et 11 h » (ordre : « mardi 10 h, puis 11 h »)
+  let jour = null;
+  const morceaux = slots.map((s) => {
+    const [j, h] = String(s).split("-");
+    const t = j === jour ? `${Number(h)} h` : `${JOURS[j] || j} ${Number(h)} h`;
+    jour = j;
+    return t;
+  });
+  return ordre ? morceaux.join(", puis ") : liste(morceaux);
+}
+
 class Carte {
   constructor(arch, rid, demande) {
     this.arch = arch;
@@ -58,17 +72,35 @@ class Carte {
     this.noms = { orchestrateur: "Orchestrateur", salles: "Service des salles" };
     this.actif = false;
     this.fini = false;
-    this.groupes = new Map();
     this.recus = 0;
     this.prepa = 0;
+    this.nb = 0; // messages de la négociation, numérotés dans le fil
     this.debut = null;
+    this.file = []; // événements reçus, pas encore affichés
+    this.ia = {}; // agent -> décision du modèle pas encore transmise par un message
+    this.choix = {}; // tuteur -> jury choisi par le modèle, valable jusqu'à un refus
+    this.plan = null; // orchestrateur : sa dernière planification vient-elle du modèle ?
+    this.attente = new Map(); // appels au modèle en cours -> agent
+    this.parts = {}; // orchestrateur : la dernière proposition reçue par chaque enseignant (toute sa semaine)
     this.el = document.createElement("article");
     this.el.className = `arch ${arch}`;
     this.el.innerHTML = `
       <header><h2>${ARCH[arch].titre}</h2><p class="desc">${ARCH[arch].desc}</p>
-        <div class="statut"><span class="point"></span><span class="txt"></span></div></header>
-      <ol class="fil" data-vide="Les agents organisent d’abord la semaine…"></ol>
+        <div class="statut"><span class="txt"></span></div></header>
+      <div class="scene">
+        <figure class="graphe">
+          <div class="cadre"></div>
+          <figcaption class="legende-graphe">
+            <span><i class="k ia"></i><b class="decide ia">IA</b> décidé par le modèle</span>
+            <span><i class="k code"></i><b class="decide code">code</b> décidé par le code</span>
+            <span>un agent qui clignote attend le modèle</span>
+            <span class="faux" hidden>LLM faux : les réponses « IA » sont écrites dans le code</span>
+          </figcaption>
+        </figure>
+        <ol class="fil" data-vide="Les agents organisent d’abord la semaine…"></ol>
+      </div>
       <div class="issue attente">Résultat à venir</div>`;
+    this.reseau = new Reseau($(".cadre", this.el));
     this.$fil = $(".fil", this.el);
     this.suivre = true;
     this.$fil.addEventListener("scroll", () => {
@@ -85,7 +117,7 @@ class Carte {
     this.es.onmessage = (e) => this.recevoir(JSON.parse(e.data));
     this.es.onerror = () => { // coupure : on reprend là où on en était (sans rejouer le début)
       this.es.close();
-      if (!this.fini) setTimeout(() => this.ecouter(), 800);
+      if (!this.fini && !this.finRecue) setTimeout(() => this.ecouter(), 800);
     };
   }
 
@@ -97,8 +129,11 @@ class Carte {
 
   tic() {
     if (this.fini || this.res) return;
-    if (this.actif) this.statut(`Négociation en cours · ${Math.round((Date.now() - this.debut) / 1000)} s`, "vivant");
-    else if (this.prepa) this.statut(`Préparation de la semaine · ${this.prepa} messages`, "vivant");
+    if (this.actif) {
+      const qui = [...new Set(this.attente.values())].map((a) => this.nom(a));
+      const ia = qui.length ? ` · le modèle réfléchit pour ${qui.length > 2 ? `${qui.length} agents` : liste(qui)}` : "";
+      this.statut(`Négociation en cours · ${Math.round((Date.now() - this.debut) / 1000)} s · ${pluriel(this.nb, "message")}${ia}`, "vivant");
+    } else if (this.prepa) this.statut(`Préparation de la semaine · ${this.prepa} messages`, "vivant");
   }
 
   nom(id) { return court(this.noms[id] || id); }
@@ -106,29 +141,16 @@ class Carte {
   // l'IA cite les soutenances par leur code (E04) : on affiche le nom de l'étudiant
   lisible(t) { return String(t).replace(/\bE\d{2,}\b/g, (c) => this.etudiants?.[c] || c); }
 
-  // une ligne du fil : avatar, nom, phrase (et éventuellement citation, détail dépliable)
-  ligne({ qui = null, nom = null, av = null, tag = null, quoi = "", citation = null, alerte = false }) {
+  prenom(sid) { return String(this.etudiants?.[sid] || sid || "").split(/\s+/)[0]; }
+
+  // une ligne du fil qui n'est pas un message (dernier recours, cas signalé à un humain)
+  ligne({ qui = null, ia = false, quoi = "", citation = null, alerte = false }) {
     const li = document.createElement("li");
     li.className = `ligne${alerte ? " alerte" : ""}`;
-    const n = nom || (qui ? this.nom(qui) : "");
-    const chef = qui === "orchestrateur" || qui === this.demande.tuteur;
-    const avatar = av === "groupe" ? `<span class="av groupe">${ICONE_GROUPE}</span>`
-      : `<span class="av${chef ? " chef" : ""}">${esc(qui === "orchestrateur" ? "OR" : initiales(this.noms[qui] || n))}</span>`;
-    li.innerHTML = `${avatar}<div class="corps"><p class="qui">${esc(n)}${tag ? ` <span class="tag">${esc(tag)}</span>` : ""}</p>
-      <p class="quoi"></p>${citation ? `<p class="citation">« ${esc(this.lisible(citation))} »</p>` : ""}</div>`;
+    li.innerHTML = `<p class="entete"><b>${esc(qui ? this.nom(qui) : "")}</b>${ia ? '<span class="decide ia">IA</span>' : ""}</p>
+      <p class="quoi"></p>${citation ? `<p class="citation">« ${esc(this.lisible(citation))} »</p>` : ""}`;
     $(".quoi", li).textContent = quoi;
     this.ajouter(li);
-    const api = {
-      li,
-      set: (t) => { $(".quoi", li).textContent = t; this.defiler(); },
-      detail: (html) => {
-        let d = $(".detail", li);
-        if (!d) { d = document.createElement("div"); d.className = "detail"; $(".corps", li).append(d); }
-        d.innerHTML = html;
-        this.defiler();
-      },
-    };
-    return api;
   }
 
   note(txt) {
@@ -147,31 +169,56 @@ class Carte {
     if (this.suivre) requestAnimationFrame(() => { this.$fil.scrollTop = this.$fil.scrollHeight; });
   }
 
-  groupe(cle, creer) {
-    if (!this.groupes.has(cle)) this.groupes.set(cle, Object.assign(creer(), { oui: [], non: [], n: 0 }));
-    return this.groupes.get(cle);
+  recevoir(ev) {
+    if (ev.kind === "fin_flux") this.finRecue = true;
+    else this.recus += 1;
+    this.file.push(ev);
+    if (!this.minuterie) this.vider();
   }
 
-  recevoir(ev) {
-    this.recus += 1;
+  // les événements passent un par un, dans l'ordre ; après chaque message dessiné, une courte pause
+  vider() {
+    this.minuterie = null;
+    while (this.file.length && !this.ferme) {
+      const anime = this.traiter(this.file.shift());
+      if (anime && this.file.length) {
+        this.minuterie = setTimeout(() => this.vider(), this.file.length > 25 ? 50 : PAS);
+        return;
+      }
+    }
+  }
+
+  traiter(ev) {
     switch (ev.kind) {
-      case "run_start":
-        (ev.scenario?.profs || []).forEach((p) => { this.noms[p.id] = p.nom; });
-        this.etudiants = Object.fromEntries((ev.scenario?.soutenances || []).map((x) => [x.id, x.etudiant]));
-        this.nbCollegues = (ev.scenario?.profs || []).length - 1;
-        break;
+      case "run_start": this.debuter(ev); break;
       case "phase": this.phase(ev); break;
       case "message":
-        if (!this.actif) { if (ev.compte !== false) this.prepa += 1; break; }
-        if (ev.compte !== false) this.message(ev);
-        break;
-      case "llm": if (this.actif) this.decision(ev); break;
-      case "planning": if (this.actif) this.planning(ev); break;
+        if (ev.compte === false) break;
+        if (!this.actif) { this.prepa += 1; break; }
+        return this.message(ev);
+      case "llm_start": if (this.actif) this.reflechit(ev, true); break;
+      case "llm": if (this.actif) this.reflechit(ev, false); break;
       case "demande_resultat": this.resultat(ev); break;
       case "run_end": if (ev.resultat?.erreur && !this.res) this.erreur(ev.resultat.erreur); break;
       case "fin_flux": this.terminer(); break;
       default: break;
     }
+    return false;
+  }
+
+  // les agents du schéma : les enseignants (le tuteur à part), l'orchestrateur s'il existe, le service des salles
+  debuter(ev) {
+    const profs = ev.scenario?.profs || [];
+    profs.forEach((p) => { this.noms[p.id] = p.nom; });
+    this.etudiants = Object.fromEntries((ev.scenario?.soutenances || []).map((x) => [x.id, x.etudiant]));
+    if (ev.mode === "faux") $(".faux", this.el).hidden = false;
+    const agents = profs.map((p) => {
+      const tuteur = p.id === this.demande.tuteur;
+      return { id: p.id, role: tuteur ? "tuteur" : "prof", ini: initiales(p.nom), nom: dernier(p.nom), sous: tuteur ? "tuteur" : "" };
+    });
+    if (this.arch === "orchestrateur") agents.push({ id: "orchestrateur", role: "orch", ini: "Orch.", nom: "Orchestrateur" });
+    agents.push({ id: "salles", role: "salles", ini: "Salles", nom: "Service des salles" });
+    this.reseau.construire(agents);
   }
 
   phase(ev) {
@@ -186,109 +233,176 @@ class Carte {
     }
     if (!this.actif) return;
     if (ev.nom === "assouplissement") {
-      this.ligne({ qui: ev.prof, tag: "IA", quoi: `Relit ses notes privées et se libère exceptionnellement : ${(ev.creneaux || []).map(creneau).join(", ")}.`, citation: ev.motif || null });
+      this.ligne({ qui: ev.prof, ia: true, quoi: `Relit ses notes privées et se libère exceptionnellement : ${heures(ev.creneaux || [])}.`, citation: ev.motif || null });
       return;
     }
     if (ev.nom === "dernier recours") { this.note("Aucun jury possible avec les agendas officiels : l’orchestrateur demande qui peut se libérer."); return; }
     if (ev.nom === "escalade") this.ligne({ qui: ev.par, quoi: "Aucun jury complet trouvé : le cas est signalé à un humain.", alerte: true });
     else if (ev.nom === "maintien") this.note("Objection notée, mais aucune autre solution : le jury est maintenu.");
-    else if (ev.nom === "réparation") this.note("Plus de place : l’orchestrateur déplace une autre soutenance pour libérer un juré.");
-    else if (ev.nom === "correction") this.note("Conflit détecté : l’orchestrateur replanifie.");
+    else if (ev.nom === "réparation") {
+      this.plan = { ia: false }; // le déplacement est calculé par le code, sans le modèle
+      this.note("Plus de place : le code de l’orchestrateur déplace une autre soutenance pour libérer un juré.");
+    } else if (ev.nom === "correction") this.note("Conflit détecté : l’orchestrateur replanifie.");
     else if (ev.nom === "erreur") this.erreur(ev.detail);
   }
 
+  // un agent interroge le modèle (début), puis reçoit sa réponse (fin) : elle partira dans son prochain message
+  reflechit(ev, debut) {
+    this.reseau.pense(ev.agent, debut ? 1 : -1);
+    if (debut) { this.attente.set(ev.id, ev.agent); this.tic(); return; }
+    this.attente.delete(ev.id);
+    this.tic();
+    const r = ev.reponse || {};
+    if (ev.repli) {
+      this.note(`Réponse du modèle inutilisable pour ${this.nom(ev.agent)} : le code applique sa propre réponse.`);
+      return;
+    }
+    if (ev.decision === "choix_jury") this.choix[ev.agent] = { duree: ev.duree_s, motif: r.motif || null };
+    else if (ev.decision === "planifier") {
+      this.plan = { ia: true, duree: ev.duree_s, motif: r.motif || (r.affectations || []).map((a) => a.motif).find(Boolean) || null };
+    } else {
+      const p = this.ia[ev.agent] || { duree: 0 };
+      p.duree += ev.duree_s || 0;
+      this.ia[ev.agent] = p;
+    }
+  }
+
+  // qui a décidé du contenu de ce message : le modèle (et en combien de temps) ou le code ?
+  decideur(m) {
+    if (["candidature", "declin", "avis", "assouplissement"].includes(m.type)) {
+      const p = this.ia[m.de];
+      delete this.ia[m.de];
+      return p ? { ia: true, duree: p.duree } : { ia: false };
+    }
+    const d = m.type === "attribution" ? this.choix[m.de] : m.type === "proposition" ? this.plan : null;
+    if (!d || d.ia === false) return { ia: false };
+    const premier = !d.montre; // la raison et la durée ne sont écrites qu'une fois
+    d.montre = true;
+    return { ia: true, duree: premier ? d.duree : null, motif: premier ? d.motif : null };
+  }
+
+  // un message réel, tel qu'il circule : une ligne dans le fil, un point sur le schéma
   message(m) {
+    const dec = this.decideur(m);
+    if (m.type === "appel_candidatures") delete this.choix[m.de]; // nouveau tour : le choix précédent ne vaut plus
+    if (m.type === "refus") delete this.choix[m.a]; // option suivante : prise par le code, dans l'ordre
+    if (m.type === "proposition") this.parts[m.a] = m.contenu?.part || [];
+    this.nb += 1;
+    const { quoi, detail = null, citation = null, alerte = false } = this.dire(m, dec);
+    const li = document.createElement("li");
+    li.className = `msg${m.type === "ack" ? " ack" : ""}${alerte ? " alerte" : ""}`;
+    const tag = dec.ia ? `IA${dec.duree ? ` · ${secondes(dec.duree)}` : ""}` : "code";
+    const aide = dec.ia ? "Le contenu de ce message a été décidé par le modèle d’IA" : "Le contenu de ce message a été décidé par le code, sans le modèle";
+    li.innerHTML = `<p class="entete"><b>${esc(this.nom(m.de))}</b><span class="vers">→</span><b>${esc(this.nom(m.a))}</b>
+      <span class="decide ${dec.ia ? "ia" : "code"}" title="${aide}">${esc(tag)}</span><span class="num" title="Message n° ${this.nb}">${this.nb}</span></p>
+      <p class="quoi"></p>`;
+    $(".quoi", li).textContent = quoi;
+    if (detail) {
+      const p = document.createElement("p");
+      p.className = "detail";
+      p.textContent = detail;
+      li.append(p);
+    }
+    const cit = dec.motif || citation;
+    if (cit) {
+      const p = document.createElement("p");
+      p.className = "citation";
+      p.textContent = `« ${this.lisible(cit)} »`;
+      li.append(p);
+    }
+    this.ajouter(li);
+    this.reseau.message(m.de, m.a, dec.ia);
+    this.reseau.marque(m.de, dec.ia ? "ia" : "code");
+    this.etatSchema(m);
+    this.tic();
+    return true;
+  }
+
+  // ce que dit un message, en une phrase, du point de vue de l'expéditeur
+  dire(m, dec) {
     const c = m.contenu || {};
-    const etudiant = this.demande.etudiant.split(/\s+/)[0];
+    const sid = typeof c.soutenance === "object" ? c.soutenance?.id : c.soutenance;
+    const d = commeDe(this.prenom(sid));
     switch (m.type) {
-      case "appel_candidatures": {
-        const tour = c.tour || 1;
-        this.tour = tour;
-        const g = this.groupe(`appel${tour}`, () => this.ligne({ qui: m.de }));
-        g.n += 1;
-        const nb = (c.creneaux_envisages || []).length;
-        g.set(`${tour > 1 ? "Relance : demande" : "Demande"} à ses ${g.n} collègues qui peut juger ${etudiant}, parmi ${nb} créneau${nb > 1 ? "x" : ""} possible${nb > 1 ? "s" : ""}.`);
-        this.groupe(`rep${tour}`, () => this.ligne({ av: "groupe", nom: "Ses collègues", quoi: "Consultent leur agenda et leurs préférences avec leur IA…" }));
-        break;
+      case "creneaux_libres": return { quoi: "Quels créneaux ont encore une salle libre ?" };
+      case "salles_libres": {
+        const n = (c.creneaux || []).length;
+        return { quoi: `${n} créneau${n > 1 ? "x ont" : " a"} encore une salle libre.` };
       }
-      case "candidature":
-      case "declin": {
-        const g = this.groupes.get(`rep${this.tour || 1}`);
-        if (!g) break;
-        (m.type === "candidature" ? g.oui : g.non).push({ de: m.de, c });
-        const o = g.oui.length, n = g.non.length;
-        g.set(`${o} se propose${o > 1 ? "nt" : ""}, ${n} décline${n > 1 ? "nt" : ""}.`);
-        const props = g.oui.map((x) => `<b>${esc(this.nom(x.de))}</b> : ${esc((x.c.creneaux || []).map(creneau).join(", "))}${x.c.motif ? ` <i>« ${esc(x.c.motif)} »</i>` : ""}`);
-        const decl = g.non.map((x) => `<b>${esc(this.nom(x.de))}</b> : ${esc(x.c.motif || "")}`);
-        const noms = g.oui.map((x) => this.nom(x.de));
-        g.detail(`${noms.length ? `Se proposent : ${esc(liste(noms))}.` : ""}<details><summary class="detail-bouton">Voir leurs réponses</summary>${[...props, ...decl].join("<br>")}</details>`);
-        break;
-      }
-      case "attribution": {
-        const g = this.groupe(`attr${c.soutenance}${c.slot}`, () => this.ligne({ qui: m.de }));
-        g.oui.push(this.nom(m.a));
-        g.set(`Propose le jury à ${liste(g.oui)}, ${creneau(c.slot)}.`);
-        break;
-      }
-      case "acceptation": {
-        const g = this.groupe(`acc${c.slot}`, () => this.ligne({ av: "groupe", nom: "Jurés", quoi: "" }));
-        g.oui.push(this.nom(m.de));
-        g.set(`${liste(g.oui)} ${g.oui.length > 1 ? "acceptent" : "accepte"}.`);
-        break;
-      }
-      case "refus": this.ligne({ qui: m.de, quoi: `Refuse : ${c.motif || "plus disponible"}.`, alerte: true }); break;
-      case "salle_reservee": this.note(`Salle réservée : ${c.nom_salle || c.salle}.`); break;
-      case "salle_indisponible": this.note("Plus de salle libre à ce créneau : il faut en chercher un autre."); break;
-      case "signalement_imprevu": this.ligne({ qui: m.de, quoi: "Transmet la demande à l’orchestrateur." }); break;
-      case "proposition": {
-        const tour = c.tour || 1;
-        this.tourAvis = tour;
-        const g = this.groupe(`prop${tour}`, () => this.ligne({ qui: m.de }));
-        g.n += 1;
-        g.set(`Envoie sa proposition ${g.n > 1 ? `aux ${g.n} enseignants concernés` : "à l’enseignant concerné"}, pour relecture.`);
-        this.groupe(`avis${tour}`, () => this.ligne({ av: "groupe", nom: "Enseignants concernés", quoi: "Relisent avec leur IA…" }));
-        break;
+      case "appel_candidatures":
+        return { quoi: `${(c.tour || 1) > 1 ? `Relance, tour ${c.tour} : qui` : "Qui"} peut être juré ${d} ? Créneaux possibles : ${heures(c.creneaux_envisages)}.` };
+      case "candidature": return { quoi: `Je me propose : ${heures(c.creneaux, true)}.`, citation: c.motif };
+      case "declin": return dec.ia ? { quoi: "Je ne me propose pas.", citation: c.motif } : { quoi: `Je ne me propose pas : ${c.motif || "pas disponible"}.` };
+      case "reservation_salle": return { quoi: `Une salle pour ${this.prenom(sid)}, ${creneau(c.slot)}, s’il vous plaît.` };
+      case "salle_reservee": return { quoi: `C’est réservé : ${c.nom_salle || c.salle}.` };
+      case "salle_indisponible": return { quoi: "Plus aucune salle libre à ce créneau.", alerte: true };
+      case "liberation_salle": return { quoi: `Je libère la salle ${d}.` };
+      case "attribution": return { quoi: `Tu es juré ${d}, ${creneau(c.slot)}, avec ${this.nom(c.co_jure)}.` };
+      case "acceptation": return { quoi: `J’accepte : ${creneau(c.slot)}.` };
+      case "refus": return { quoi: `Je refuse : ${c.motif || "plus disponible"}.`, alerte: true };
+      case "annulation": return { quoi: `J’annule ton jury ${d}.` };
+      case "ack": return { quoi: "Bien reçu." };
+      case "signalement_imprevu":
+        if (c.type === "soutenance_ajoutee") return { quoi: `Nouvelle soutenance à organiser : ${this.demande.etudiant}${this.demande.jour ? `, ${this.demande.jour_label}` : ""}.` };
+        return { quoi: c.detail || m.resume };
+      case "proposition": { // l'orchestrateur envoie à chacun sa part du planning : les journées qui changent
+        const { principal, reste } = this.part(c.part);
+        return { quoi: `${(c.tour || 1) > 1 ? "Nouvelle proposition" : "Proposition"} à relire : ${principal}.`,
+          detail: !reste.length ? null : c.jours?.length
+            ? `Le reste du ${liste(c.jours.map((j) => JOURS[j] || j))} de ${this.nom(m.a)} est aussi à relire : ${reste.join(", ")}.`
+            : `Toute la semaine de ${this.nom(m.a)} est à relire, y compris ce qui était déjà prévu : ${reste.join(", ")}.` };
       }
       case "avis": {
-        const g = this.groupes.get(`avis${this.tourAvis || 1}`);
-        if (!g) break;
-        if (c.accepte) g.oui.push(this.nom(m.de));
-        else {
-          g.non.push(this.nom(m.de));
-          const motifs = (c.objections || []).map((o) => o.motif).filter(Boolean).join(" ; ");
-          this.ligne({ qui: m.de, quoi: "Objecte.", citation: motifs || null, alerte: true });
-        }
-        g.set(`${g.oui.length ? `${liste(g.oui)} ${g.oui.length > 1 ? "acceptent" : "accepte"}` : "Personne n’accepte"}${g.non.length ? `, ${g.non.length} objection${g.non.length > 1 ? "s" : ""}` : ""}.`);
-        break;
+        if (c.accepte) return { quoi: "D’accord." };
+        const part = this.parts[m.de] || [];
+        const quoi = (c.objections || []).map((o) => {
+          const x = part.find((y) => y.slot === o.creneau && y.role === "jure");
+          if (!x) return creneau(o.creneau);
+          const deja = x.soutenance !== this.sid() ? ", soutenance déjà prévue" : "";
+          return `${creneau(o.creneau)} (juré ${commeDe(this.prenom(x.soutenance))}${deja})`;
+        });
+        return { quoi: `Je ne suis pas d’accord pour ${liste(quoi) || "un de mes jurys"}.`,
+          citation: (c.objections || []).map((x) => x.motif).filter(Boolean).join(" ; ") || null, alerte: true };
       }
-      case "planning_final": {
-        const g = this.groupe("final", () => this.ligne({ qui: m.de }));
-        g.n += 1;
-        g.set(`Confirme le planning ${g.n > 1 ? `aux ${g.n} enseignants concernés` : "à l’enseignant concerné"}.`);
-        break;
+      case "planning_final": return { quoi: `Planning définitif : ${this.part(c.part).principal}.` };
+      case "reservation_lot": return { quoi: `Je réserve les salles de ${pluriel((c.affectations || []).length, "soutenance")}.` };
+      case "salles_reservees": {
+        const n = Object.values(c.salles || {}).filter(Boolean).length;
+        return { quoi: `${n} salle${n > 1 ? "s" : ""} réservée${n > 1 ? "s" : ""}.` };
       }
-      case "salles_reservees": this.note("Salle réservée."); break;
-      default: break; // créneaux libres, accusés de réception, annulations… : détails techniques
+      case "demande_assouplissement": return { quoi: `Aucun jury possible : peux-tu te libérer ${heures(c.creneaux)} ?` };
+      case "assouplissement":
+        return (c.creneaux || []).length ? { quoi: `Oui, je me libère : ${heures(c.creneaux)}.` } : { quoi: "Non, je ne peux pas me libérer." };
+      default: return { quoi: m.resume || m.type };
     }
   }
 
-  decision(ev) {
-    const r = ev.reponse || {};
-    if (ev.repli) this.note("Réponse de l’IA inutilisable : le code applique sa réponse par défaut.");
-    if (ev.decision === "choix_jury") {
-      this.ligne({ qui: ev.agent, tag: "IA", quoi: "Choisit le jury avec son IA.", citation: r.motif || null });
-    } else if (ev.decision === "planifier") {
-      const motif = (r.affectations || []).map((a) => a.motif).find(Boolean);
-      this.ligne({ qui: ev.agent, tag: "IA", quoi: "Cherche le meilleur créneau et le meilleur jury avec son IA.", citation: motif || null });
-    }
+  // la part d'un enseignant dans une proposition ou un planning : ce qui touche la nouvelle soutenance
+  // principal : ce qui touche la nouvelle soutenance ; reste : le reste de sa semaine (déjà prévu, ou déplacé)
+  part(part = []) {
+    const sid = this.sid();
+    const role = (x) => `${x.role === "tuteur" ? "tuteur" : "juré"} ${commeDe(this.prenom(x.soutenance))}`;
+    const mien = part.filter((x) => x.soutenance === sid);
+    const reste = part.filter((x) => x.soutenance !== sid).sort((a, b) => a.slot.localeCompare(b.slot)).map((x) => `${role(x)} ${creneau(x.slot)}`);
+    const principal = mien.length ? mien.map((x) => `tu es ${x.role === "tuteur" ? "le tuteur" : "juré"} ${commeDe(this.prenom(sid))}, ${creneau(x.slot)}`).join(" ; ")
+      : part.length ? "ton planning change (une autre soutenance est déplacée)" : "tu n’as plus de jury";
+    return { principal, reste };
   }
 
-  planning(ev) {
-    const a = ev.affectation || {};
-    if (ev.par !== "orchestrateur" || a.soutenance !== this.sid()) return;
-    const cle = `plan${a.slot}${(a.jury || []).join()}`;
-    if (this.groupes.has(cle)) return;
-    this.groupe(cle, () => this.ligne({ qui: "orchestrateur", quoi: `Propose ${liste((a.jury || []).map((j) => this.nom(j)))}, ${creneau(a.slot)}.` }));
+  // sous le nom de chaque agent du schéma : ce qu'il vient de répondre
+  etatSchema(m) {
+    const R = this.reseau, c = m.contenu || {};
+    switch (m.type) {
+      case "appel_candidatures": R.etat(m.a, "", null); break;
+      case "candidature": R.etat(m.de, "se propose", "candidat"); break;
+      case "declin": R.etat(m.de, "décline", "decline"); break;
+      case "acceptation": R.etat(m.de, "accepte", "candidat"); break;
+      case "refus": R.etat(m.de, "refuse", "objecte"); break;
+      case "proposition": R.etat(m.a, "relit", null); break;
+      case "avis": R.etat(m.de, c.accepte ? "d’accord" : "objecte", c.accepte ? "accord" : "objecte"); break;
+      case "salle_reservee": R.etat("salles", c.nom_salle || c.salle || "", null); break;
+      default: break;
+    }
   }
 
   sid() { return this.res?.soutenance?.id || this.sidDemande; }
@@ -307,12 +421,15 @@ class Carte {
       s.className = "issue ok";
       s.innerHTML = `<p class="label">Soutenance organisée</p><p class="quand">${esc(majuscule(creneau(r.slot)))}</p>
         <p class="ou">${esc(r.salle || "")}</p><p class="jury">Jury : ${esc(liste(jury))}. ${esc(prefs)}${esc(depl)}${esc(lib)}</p>`;
-      this.statut(`Terminé en ${nombre(r.duree_s)} s`, "fini");
+      this.statut(`Terminé en ${nombre(r.duree_s)} s · ${pluriel(this.nb, "message")}`, "fini");
+      (r.jury || []).forEach((j) => this.reseau.etat(j.id, "juré", "jure"));
+      if (r.salle) this.reseau.etat("salles", r.salle, null);
     } else {
       s.className = "issue ko";
       s.innerHTML = `<p class="label">Pas de solution</p><p class="quand">Signalée à un humain</p><p class="jury">${esc(this.explication(r.diagnostic))}</p>`;
       this.statut(`Terminé en ${nombre(r.duree_s)} s, sans solution`, "echec");
     }
+    this.reseau.finir();
     session?.resultat(this.arch, r);
   }
 
@@ -332,6 +449,7 @@ class Carte {
     this.$issue.className = "issue ko";
     this.$issue.innerHTML = `<p class="label">Erreur</p><p class="jury">${esc(msg)}</p>`;
     this.statut("Interrompu", "echec");
+    this.reseau.calme();
     session?.resultat(this.arch, null, "erreur");
   }
 
@@ -342,7 +460,15 @@ class Carte {
     if (!this.res && !this.$issue.classList.contains("ko")) this.erreur("L’exécution s’est arrêtée sans résultat.");
   }
 
-  fermer() { this.fini = true; clearInterval(this.minuteur); this.es?.close(); }
+  fermer() {
+    this.fini = true;
+    this.ferme = true;
+    clearInterval(this.minuteur);
+    clearTimeout(this.minuterie);
+    this.file = [];
+    this.es?.close();
+    this.reseau.arreter();
+  }
 
   arreter() {
     if (this.fini || this.res) return;
