@@ -1,13 +1,13 @@
 [
  {
-  "date": "2026-12-06T17:18:44",
+  "date": "2026-12-08T11:39:41",
   "machine": "MSI",
   "os": "Windows-11-10.0.26300-SP0",
   "processeur": "Intel64 Family 6 Model 183 Stepping 1, GenuineIntel",
   "python": "3.12.8",
   "llm": "reel",
   "modele": "qwen3:8b",
-  "commit": "79e9b60",
+  "commit": "fcfd61d",
   "gpu": "NVIDIA GeForce RTX 5070 Laptop GPU, 8151 MiB, 591.59",
   "ollama": "0.21.0",
   "modele_digest": "500a1f067a9f782620b40bee6f7b0c89e17ae61f686b92c24933e4ca4b2b8b41",
@@ -19,6 +19,7 @@
    "glouton",
    "solveur"
   ],
-  "repetitions": 2
+  "repetitions": 1,
+  "premiers": 8
  }
 ]
